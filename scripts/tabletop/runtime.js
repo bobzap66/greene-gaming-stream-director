@@ -1,10 +1,10 @@
 import {ID,setting,isObserver} from "../settings.js";
-import {physicalScale,tabletopTarget,displaySignature} from "./policy.js";
+import {physicalScale,tabletopSceneTarget,tabletopDisplayMode,displaySignature} from "./policy.js";
 import {registerDisplay,displayControls,currentProfile,hasProfiles,saveProfile,signature} from "./display.js";
 import {effectiveCommand} from "../camera/manual.js";
 export const tabletopMode=()=>setting("observerMode")==="tabletop";
 const active=()=>game.ready&&isObserver()&&setting("enabled")&&tabletopMode();
-let installed=false,allow=0,lastCommand=null,lastScene=null,lastScale=null,queued=false,warned="",calibrating=false;
+let installed=false,allow=0,lastCommand=null,lastScene=null,lastScale=null,lastMode=null,lastApplied=null,lastViewKey=null,queued=false,warned="",calibrating=false;
 
 const calibration=()=>setting("tabletopCalibration");
 function pixelsPerInch(){
@@ -53,31 +53,41 @@ function deliberatePan(target){
   allow--;
  }
 }
+export function appliedTabletopCommand(sceneId){return lastScene===sceneId?lastApplied:null;}
+function resetView(){lastScene=null;lastCommand=null;lastScale=null;lastMode=null;lastApplied=null;lastViewKey=null;}
 function reconcile(){
- if(!active()||!canvas.ready){lastScene=null;lastCommand=null;lastScale=null;return;}
+ if(!active()||!canvas.ready){resetView();return;}
  install();
- const s=scale(),scene=canvas.scene.id;
+ const scene=canvas.scene.id,displayMode=tabletopDisplayMode(canvas.scene.getFlag(ID,"tabletopDisplayMode"));
+ const physical=displayMode==="physical"?scale():null;
  const c=calibration();
- if(!hasProfiles()&&c?.ppi&&c.signature!==signature())warnOnce("Tabletop: display metrics changed. Recalibrate before placing miniatures.");
- if(!s){warnOnce("Tabletop: calibrate the display with Alt+Shift+C or enter its physical width. Gridless scenes retain their existing scale.");}
+ if(displayMode==="physical"){
+  if(!hasProfiles()&&c?.ppi&&c.signature!==signature())warnOnce("Tabletop: display metrics changed. Recalibrate before placing miniatures.");
+  if(!physical&&canvas.scene.grid?.type!==0)warnOnce("Tabletop: calibrate the display with Alt+Shift+C or enter its physical width.");
+ }
  const stage=canvas.stage,current={x:stage.pivot.x,y:stage.pivot.y,scale:stage.scale.x};
- const raw=setting("cameraCommand"),command=effectiveCommand(raw,scene,game.user.id);
- const sceneChanged=scene!==lastScene;
+ const command=effectiveCommand(setting("cameraCommand"),scene,game.user.id);
+ const sceneChanged=scene!==lastScene,modeChanged=displayMode!==lastMode;
  const changed=command.issuedAt!==lastCommand;
- // Initial scene load does not replay an old movement command.
- const saved=setting("tabletopPositions")?.[scene];
- const move=sceneChanged&&setting("tabletopRememberPosition")&&Number.isFinite(saved?.x)&&Number.isFinite(saved?.y)?{mode:"focus",x:saved.x,y:saved.y}:sceneChanged||!changed?{mode:"hold"}:command;
- const target=tabletopTarget(move,{current,sceneRect:canvas.dimensions.sceneRect,token:canvas.tokens.get(command.tokenId),visible:t=>t?.isVisible&&!t.document.hidden,scale:s??current.scale});
- if(target&&(sceneChanged||changed||s!==lastScale)){
+ const savedKey=displayMode==="free"?scene+":free":scene;
+ const saved=setting("tabletopPositions")?.[savedKey];
+ const restore=(sceneChanged||modeChanged)&&setting("tabletopRememberPosition")&&Number.isFinite(saved?.x)&&Number.isFinite(saved?.y);
+ const move=restore?{mode:displayMode==="free"&&Number.isFinite(saved.scale)&&saved.scale>0?"mirror":"focus",x:saved.x,y:saved.y,scale:saved.scale}:sceneChanged||modeChanged||!changed?{mode:"hold"}:command;
+ const screen=canvas.app.renderer.screen;
+ const target=tabletopSceneTarget(move,{displayMode,current,sceneRect:canvas.dimensions.sceneRect,token:canvas.tokens.get(command.tokenId),visible:t=>t?.isVisible&&!t.document.hidden,scale:physical??current.scale,width:screen.width,height:screen.height});
+ if(target&&(sceneChanged||modeChanged||changed||physical!==lastScale||displayMode==="fit")){
   if(Math.abs(target.x-current.x)>0.01||Math.abs(target.y-current.y)>0.01||Math.abs(target.scale-current.scale)>0.0001)deliberatePan(target);
  }
- lastScene=scene;lastCommand=command.issuedAt;lastScale=s;
- if(target&&changed&&!sceneChanged&&move.mode!=="hold"&&move.mode!=="auto"&&setting("tabletopRememberPosition")){
-  const positions=setting("tabletopPositions")??{};
-  const p=canvas.stage.pivot;
-  if(positions[scene]?.x!==p.x||positions[scene]?.y!==p.y)void game.settings.set(ID,"tabletopPositions",{...positions,[scene]:{x:p.x,y:p.y}}).catch(e=>console.warn(ID,e));
+ if(sceneChanged||modeChanged)lastApplied=null;
+ if(target&&changed&&!sceneChanged&&!modeChanged&&Number.isFinite(command.issuedAt))lastApplied=command.issuedAt;
+ lastScene=scene;lastCommand=command.issuedAt;lastScale=physical;lastMode=displayMode;
+ if(target&&changed&&!sceneChanged&&!modeChanged&&displayMode!=="fit"&&move.mode!=="hold"&&move.mode!=="auto"&&setting("tabletopRememberPosition")){
+  const positions=setting("tabletopPositions")??{},p=canvas.stage.pivot;
+  const value={x:p.x,y:p.y,...(displayMode==="free"?{scale:canvas.stage.scale.x}:{})};
+  if(JSON.stringify(positions[savedKey])!==JSON.stringify(value))void game.settings.set(ID,"tabletopPositions",{...positions,[savedKey]:value}).catch(e=>console.warn(ID,e));
  }
- Hooks.callAll("ggsdTabletopViewChanged");
+ const key=JSON.stringify([scene,displayMode,canvas.stage.pivot.x,canvas.stage.pivot.y,canvas.stage.scale.x,screen.width,screen.height,lastApplied]);
+ if(key!==lastViewKey){lastViewKey=key;Hooks.callAll("ggsdTabletopViewChanged");}
 }
 function schedule(){if(!game.ready||(!active()&&lastScene===null)||queued)return;queued=true;requestAnimationFrame(()=>{queued=false;try{reconcile();}catch(e){console.error(ID,e);warnOnce("Tabletop: positioning failed; check the console.");}});}
 function openCalibration(){
@@ -105,9 +115,10 @@ export function registerTabletop(){
  game.settings.register(ID,"tabletopCalibration",{scope:"client",config:false,type:Object,default:{}});
  game.keybindings.register(ID,"tabletop-calibrate",{name:"Calibrate tabletop display",editable:[{key:"KeyC",modifiers:["Alt","Shift"]}],restricted:false,onDown:()=>{if(!active())return false;openCalibration();return true;}});
  Hooks.once("ready",()=>{if(isObserver()&&tabletopMode())install();schedule();});
- Hooks.on("canvasReady",()=>{if(!active())return;lastScene=null;schedule();});
- Hooks.on("canvasTearDown",()=>{if(!active()&&lastScene===null)return;lastScene=null;lastCommand=null;lastScale=null;});
+ Hooks.on("canvasReady",()=>{if(!active())return;resetView();schedule();});
+ Hooks.on("canvasTearDown",()=>{if(!active()&&lastScene===null)return;resetView();});
  Hooks.on("updateSetting",schedule);
+ Hooks.on("updateScene",scene=>{if(scene.id===canvas.scene?.id)schedule();});
  window.addEventListener("resize",schedule);
  screen.addEventListener?.("change",schedule);
 }
