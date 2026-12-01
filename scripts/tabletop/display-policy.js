@@ -18,3 +18,15 @@ export function viewportBounds({x,y,scale,width,height}){
  if(![x,y,scale,width,height].every(Number.isFinite)||scale<=0||width<=0||height<=0)return null;
  return {x:x-width/scale/2,y:y-height/scale/2,w:width/scale,h:height/scale};
 }
+
+// Observer snapshots are advisory; only a matching applied world command
+// can settle a pending GM viewport drag.
+export function viewportSnapshotDecision(state,{sceneId,userId,requestId,replyId,dragging,pending}){
+ if(!state||replyId!==requestId||state.sceneId!==sceneId||state.userId!==userId||!viewportBounds(state))return "ignore";
+ if(dragging)return "ignore";
+ if(!pending)return "accept";
+ if(pending.sceneId!==sceneId||pending.userId!==userId)return "ignore";
+ if(!Number.isFinite(pending.issuedAt)||!Number.isFinite(state.appliedAt))return "wait";
+ if(state.appliedAt<pending.issuedAt)return "wait";
+ return "settle";
+}

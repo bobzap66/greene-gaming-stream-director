@@ -12,3 +12,17 @@ export function tabletopTarget(command,{current,sceneRect,token,visible,scale}){
  return {x,y,scale};
 }
 export function displaySignature({width,height,dpr}){return [width,height,dpr].join("|");}
+
+export function tabletopDisplayMode(value){
+ return ["physical","fit","free"].includes(value)?value:"physical";
+}
+export function fitSceneTarget(sceneRect,width,height){
+ if(!sceneRect||![sceneRect.x,sceneRect.y,sceneRect.width,sceneRect.height,width,height].every(Number.isFinite)||Math.min(sceneRect.width,sceneRect.height,width,height)<=0)return null;
+ return {x:sceneRect.x+sceneRect.width/2,y:sceneRect.y+sceneRect.height/2,scale:Math.min(width/sceneRect.width,height/sceneRect.height)};
+}
+export function tabletopSceneTarget(command,context){
+ const {displayMode,current,sceneRect,width,height,scale}=context;
+ if(displayMode==="fit")return fitSceneTarget(sceneRect,width,height);
+ const requested=displayMode==="free"&&["mirror","bookmark"].includes(command.mode)&&Number.isFinite(command.scale)&&command.scale>0?command.scale:displayMode==="free"?current.scale:scale;
+ return tabletopTarget(command,{...context,scale:requested});
+}
