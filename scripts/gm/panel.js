@@ -1,4 +1,5 @@
 import {registerViewport,toggleViewport} from "./viewport.js";
+import {tabletopDisplayMode} from "../tabletop/policy.js";
 import {ID,setting} from "../settings.js";
 import {MODES,effectiveCommand,transitionDuration} from "../camera/manual.js";
 import {sceneBookmarks,putBookmark,removeBookmark,bookmarkCommand} from "../camera/bookmarks.js";
@@ -22,12 +23,13 @@ function view(){
  const p=canvas.stage.pivot,s=canvas.stage.scale.x;
  return {x:p.x,y:p.y,scale:s};
 }
+let lastIssuedAt=0;
 async function publish(mode,extra={}){
  if(!game.user?.isGM||!canvas.ready)return;
  const sceneId=canvas.scene.id,observerId=setting("observerId");
  if(!observerId){ui.notifications.warn("Select a stream observer in Stream Director settings first.");return;}
  if(mode!=="bookmark")cancelBookmark();
- const command={mode,sceneId,observerId,speed,issuedAt:Date.now(),...extra};
+ const command={mode,sceneId,observerId,speed,issuedAt:lastIssuedAt=Math.max(Date.now(),lastIssuedAt+1,Number(setting("cameraCommand")?.issuedAt||0)+1),...extra};
  const task=commandQueue.catch(()=>{}).then(()=>game.settings.set(ID,"cameraCommand",command));
  commandQueue=task;
  await task;refreshPanel();return command;
@@ -81,9 +83,20 @@ async function recallBookmark(extra){
   await publish(mode,fields);
  }),delay);
 }
+async function setTabletopScale(mode){
+ if(!game.user?.isGM||!canvas.ready||setting("observerMode")!=="tabletop")return;
+ const scene=canvas.scene;
+ cancelBookmark();stopMirror();stopPick();
+ if(tabletopDisplayMode(scene.getFlag(ID,"tabletopDisplayMode"))!==mode)await scene.setFlag(ID,"tabletopDisplayMode",mode);
+ refreshPanel();
+}
 export async function selectMode(mode){
  if(!game.user?.isGM||!canvas.ready||!MODES.includes(mode))return;
  cancelBookmark();stopMirror();stopPick();
+ if(setting("observerMode")==="tabletop"){
+  if(mode==="full"){await setTabletopScale("fit");return;}
+  if(tabletopDisplayMode(canvas.scene.getFlag(ID,"tabletopDisplayMode"))==="fit"&&["follow","focus","mirror","wide"].includes(mode)){ui.notifications.warn("Choose Physical Scale or Free Scale before repositioning the tabletop display.");return;}
+ }
  if(mode==="follow"){
   const selected=canvas.tokens.controlled;
   if(selected.length!==1){ui.notifications.warn("Select exactly one token to follow.");return;}
@@ -102,10 +115,12 @@ function refreshPanel(){
  if(status)status.textContent=observer()?.active?"Observer online":observer()?"Observer offline":"No observer assigned";
  const style=root.querySelector("[data-combat-style]");
  if(style)style.value=setting("combatStyle");
+ const scaleControl=root.querySelector("[data-tabletop-scale]");
+ if(scaleControl){scaleControl.parentElement.hidden=setting("observerMode")!=="tabletop";scaleControl.disabled=!canvas.ready;scaleControl.value=tabletopDisplayMode(canvas.scene?.getFlag(ID,"tabletopDisplayMode"));}
  const current=root.querySelector("[data-mode]");
  if(current)current.textContent=(setting("observerMode")==="tabletop"?"Tabletop · ":"")+(command.mode==="bookmark"?"Bookmark: "+(bookmarksFor(canvas.scene).find(b=>b.id===command.bookmarkId)?.name??"Saved shot"):(labels[command.mode]??"Auto"));
  refreshBookmarks(root,command);
- for(const b of root.querySelectorAll("[data-camera]")){b.classList.toggle("active",b.dataset.camera===command.mode);const tabletop=setting("observerMode")==="tabletop";if(b.dataset.camera==="mirror")b.title=tabletop?"Center display on current GM view (one time)":"Mirror GM";if(b.dataset.camera==="follow")b.title=tabletop?"Center display on selected visible token (one time)":"Follow token";if(["wide","full"].includes(b.dataset.camera))b.title=tabletop?"Center on map without changing scale":labels[b.dataset.camera];}
+ for(const b of root.querySelectorAll("[data-camera]")){b.classList.toggle("active",b.dataset.camera===command.mode);const tabletop=setting("observerMode")==="tabletop";if(b.dataset.camera==="mirror")b.title=tabletop?"Center display on GM view (Free Scale also copies zoom)":"Mirror GM";if(b.dataset.camera==="follow")b.title=tabletop?"Center display on selected visible token (one time)":"Follow token";if(["wide","full"].includes(b.dataset.camera))b.title=tabletop?(b.dataset.camera==="full"?"Fit entire scene (remembered for this scene)":"Center on map without changing scale"):labels[b.dataset.camera];}
 }
 function refreshBookmarks(root,command){
  const section=root.querySelector("[data-bookmarks]");
@@ -141,7 +156,7 @@ function refreshBookmarks(root,command){
  section.append(rows);
 }
 export function registerGMDirector(){
- registerViewport(async position=>{if(setting("observerMode")!=="tabletop")return;stopMirror();stopPick();await publish("focus",{...position,scale:view().scale,speed:"cut"});});
+ registerViewport(async position=>{if(setting("observerMode")!=="tabletop")return;stopMirror();stopPick();return publish("focus",{...position,scale:view().scale,speed:"cut"});});
  const {ApplicationV2}=foundry.applications.api;
  class DirectorPanel extends ApplicationV2{
   static DEFAULT_OPTIONS={id:"ggsd-director",window:{title:"Stream Director",resizable:true},position:{width:480,height:560}};
@@ -157,6 +172,10 @@ export function registerGMDirector(){
     const icon=document.createElement("i");icon.className="fas "+icons[mode];const label=document.createElement("span");label.textContent=labels[mode];b.append(icon,label);b.onclick=safeAction(()=>selectMode(mode));grid.append(b);
    }
    result.append(grid);
+   const scaleLabel=document.createElement("label");scaleLabel.textContent="Tabletop scene scale ";
+   const scaleSelect=document.createElement("select");scaleSelect.dataset.tabletopScale="";
+   for(const [value,name] of [["physical","Physical Scale (calibrated)"],["fit","Fit Scene (entire map)"],["free","Free Scale (Mirror GM to set zoom)"]]){const option=document.createElement("option");option.value=value;option.textContent=name;scaleSelect.append(option);}
+   scaleSelect.onchange=safeAction(()=>setTabletopScale(scaleSelect.value));scaleLabel.append(scaleSelect);result.append(scaleLabel);
    const label=document.createElement("label");label.textContent="Transition ";
    const select=document.createElement("select");
    for(const [value,name] of [["cut","Cut"],["smooth","Smooth"],["cinematic","Cinematic"]]){const opt=document.createElement("option");opt.value=value;opt.textContent=name;select.append(opt);}
@@ -173,7 +192,7 @@ export function registerGMDirector(){
    });result.append(macro);
    const viewport=document.createElement("button");viewport.type="button";viewport.textContent="Toggle tabletop viewport (Alt+Shift+V)";viewport.onclick=()=>{if(!toggleViewport())ui.notifications.warn("Enable Tabletop mode and spectator camera first.");};result.append(viewport);
    const bookmarks=document.createElement("section");bookmarks.dataset.bookmarks="";Object.assign(bookmarks.style,{display:"grid",gap:"5px"});result.append(bookmarks);
-   const note=document.createElement("small");note.textContent="Wide: explored area. Full: entire map. Follow: select one token. Focus: click the map. Scene changes reset Auto.";result.append(note);
+   const note=document.createElement("small");note.textContent="Tabletop: Full Scene fits the map; select Physical Scale to restore calibration. Free Scale uses Mirror GM or bookmarks to copy zoom. Broadcast: Wide frames explored area. Follow: select one token. Focus: click the map.";result.append(note);
    requestAnimationFrame(refreshPanel);
   }
  }
