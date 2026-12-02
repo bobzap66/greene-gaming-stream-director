@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2-beta.1
+
+- Opt-in NPC turn metadata and token artwork for GM portrait integrations.
+- Adjustable broadcast Follow Token zoom, default 75%.
+- Beta only; separate pinned manifest. Live Foundry and Forge validation pending.
+
 ## 0.6.0.1
 
 - Standby and Technical Difficulties production roles; mapped-only toolbar, draggable persistent position, collapsed-state persistence and configurable shortcuts.
