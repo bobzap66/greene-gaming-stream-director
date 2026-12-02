@@ -51,3 +51,20 @@ test("inactive and ended combat permit exploration",()=>{
  assert.deepEqual(sceneCombatTargets({...encounter(null),isActive:false},"current",lookup,eligible),[]);
  assert.deepEqual(sceneCombatTargets(null,"current",lookup,eligible),[]);
 });
+
+test("Follow zoom widens ideal framing and preserves offset center without compounding",()=>{
+ const points=[{x:200,y:300,width:100,height:100}],rect={x:100,y:100,width:800,height:400},center={x:600,y:400},current={x:0,y:0,scale:1};
+ const opts={padding:150,maxScale:1.5,force:true};
+ const original=safeTarget(points,rect,center,current,opts);
+ const wider=safeTarget(points,rect,center,current,{...opts,zoomFactor:.75});
+ assert.equal(wider.scale,original.scale*.75);
+ assert.ok(Math.abs(center.x+(200-wider.x)*wider.scale-500)<1e-9);
+ assert.ok(Math.abs(center.y+(300-wider.y)*wider.scale-300)<1e-9);
+ assert.deepEqual(safeTarget(points,rect,center,wider,{...opts,force:false,zoomFactor:.75}),wider);
+});
+test("Follow zoom honors maximum zoom and token fit",()=>{
+ const rect={x:0,y:0,width:800,height:400},center={x:400,y:200},current={x:0,y:0,scale:1};
+ const pts=[{x:0,y:0,width:400,height:400}];
+ assert.equal(safeTarget(pts,rect,center,current,{margin:0,maxScale:2,force:true,zoomFactor:1.5}).scale,1);
+ assert.equal(safeTarget([{x:0,y:0,width:50,height:50}],rect,center,current,{maxScale:1.5,force:true,zoomFactor:1.5}).scale,1.5);
+});

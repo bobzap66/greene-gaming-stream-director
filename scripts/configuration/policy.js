@@ -2,7 +2,7 @@
 export const FORMAT="ggsd-portable-settings", VERSION=1;
 const suffixes=["Navigation","Controls","Hotbar","Players","Pause","ChatInput","DismissArt","DismissJournal","DismissUserConfig","PF2eHUD","CombatLimit","DismissDelay"];
 export const portableKeys=Object.freeze([
- "observerMode","groupDistance","padding","minZoom","maxZoom","transition","frameMargin","wideMargin",
+ "observerMode","groupDistance","padding","minZoom","maxZoom","transition","frameMargin","wideMargin","followZoom",
  "combatStyle","actionAware","actionHold","actionLimit","cinematicPadding","bookmarkHold","bookmarkIndefinite",
  "layoutEnabled","artEnabled","chatEnabled","combatEnabled","chatScale","regions",
  "presentationEnabled","presentationChat","presentationCombat",...suffixes.map(s=>"presentation"+s),

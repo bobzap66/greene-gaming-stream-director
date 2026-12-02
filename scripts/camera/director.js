@@ -8,12 +8,14 @@ export function chooseExploration(individuals,parties,mode,partyId,distance,last
  const center=g=>({x:g.reduce((s,p)=>s+p.x,0)/g.length,y:g.reduce((s,p)=>s+p.y,0)/g.length});
  return groups.filter(g=>g.length===groups[0].length).sort((a,b)=>nearest(center(a),center(b)))[0];
 }
-export function safeTarget(points,rect,center,current,{margin=.2,padding=0,maxScale=1.5,force=false}={}){
+export function safeTarget(points,rect,center,current,{margin=.2,padding=0,maxScale=1.5,force=false,zoomFactor=1}={}){
  if(!points.length||rect.width<=0||rect.height<=0)return null;
  const l=Math.min(...points.map(p=>p.x-p.width/2)),r=Math.max(...points.map(p=>p.x+p.width/2));
  const t=Math.min(...points.map(p=>p.y-p.height/2)),b=Math.max(...points.map(p=>p.y+p.height/2));
  const w=Math.max(1,(r-l)*(1+margin)+2*padding),h=Math.max(1,(b-t)*(1+margin)+2*padding);
- const ideal=Math.min(maxScale,rect.width/w,rect.height/h);
+ const fit=Math.min(maxScale,rect.width/w,rect.height/h);
+ const factor=Number.isFinite(zoomFactor)?Math.min(1.5,Math.max(.5,zoomFactor)):1;
+ const ideal=Math.min(maxScale,rect.width/Math.max(1,r-l),rect.height/Math.max(1,b-t),fit*factor);
  const s=current.scale;
  const inside=s>0&&center.x+(l-current.x)*s>=rect.x&&center.x+(r-current.x)*s<=rect.x+rect.width&&center.y+(t-current.y)*s>=rect.y&&center.y+(b-current.y)*s<=rect.y+rect.height;
  const cx=rect.x+rect.width/2,cy=rect.y+rect.height/2;

@@ -33,6 +33,7 @@ export function registerSettings(){
  register("actionHold",{name:"Combat action hold (ms)",hint:"Duration to retain an action shot after a public roll.",type:Number,default:6000,range:{min:1000,max:15000,step:200},requiresReload:false});
  register("actionLimit",{name:"Continuous action shot limit",hint:"Maximum duration of a chain of rolls by the same actor. Unlimited still expires after the ordinary hold if no further roll occurs.",type:Number,default:30,choices:Object.fromEntries([[0,"Unlimited"],...Array.from({length:23},(_,i)=>[10+i*5,`${10+i*5} seconds`])]),requiresReload:false});
  register("cinematicPadding",{name:"Cinematic combat context (grid squares)",hint:"Extra space on each side of the acting combatant and targets.",type:Number,default:2.5,range:{min:1,max:6,step:.5},requiresReload:false});
+ register("followZoom",{name:"Follow Token zoom (%)",hint:"Broadcast Follow Token only. 75% gives a wider view; 100% restores original framing. Maximum zoom and token fit still apply.",type:Number,default:75,range:{min:50,max:150,step:5},requiresReload:false});
  register("wideMargin",{name:"Wide Shot exploration margin (%)",hint:"Extra space around explored bounds, as a percentage of their width and height.",type:Number,default:10,range:{min:0,max:60,step:5},requiresReload:false});
  register("layoutEnabled",{name:"Enable broadcast layout",hint:"Observer-only window and chat positioning.",type:Boolean,default:false});
  register("bookmarkHold",{name:"Bookmark hold duration (seconds)",hint:"Return to the preceding camera mode after this hold plus the selected transition duration.",type:Number,default:10,range:{min:2,max:60,step:1},requiresReload:false});
@@ -81,7 +82,7 @@ export const setting=key=>game.settings.get(ID,key);
 export function isObserver(){return !!game.user&&!game.user.isGM&&game.user.id===setting("observerId");}
 
 const groups={
- Camera:["groupDistance","padding","minZoom","maxZoom","transition","frameMargin","wideMargin"],
+ Camera:["groupDistance","padding","minZoom","maxZoom","transition","frameMargin","wideMargin","followZoom"],
  Combat:["combatStyle","actionAware","actionHold","actionLimit","cinematicPadding"],
  Broadcast:["presentationEnabled",...Object.keys(modeKeys).filter(k=>k.startsWith("presentation")&&k!=="presentationEnabled")],
  "Broadcast layout":["layoutEnabled","artEnabled","chatEnabled","combatEnabled","chatScale"],
