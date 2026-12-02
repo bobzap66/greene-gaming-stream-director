@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2-beta.2
+
+- NPC turn banners now support public Hovered and Always token name display modes; owner-only, controlled and hidden names remain excluded.
+
 ## 0.7.2-beta.1
 
 - Opt-in NPC turn metadata and token artwork for GM portrait integrations.

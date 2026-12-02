@@ -64,8 +64,8 @@ export function publicNpcTurn(encounter,enabled,assetBase){
  const c=encounter.combatant,t=c?.token,a=c?.actor;
  if(c?.hidden!==false||t?.hidden!==false||a?.type!=="npc"||a.hasPlayerOwner!==false)return null;
  if(![-1,0,1].includes(t.disposition))return null;
- // ALWAYS (50) is the only name-display mode guaranteed public without ownership.
- const named=t.displayName===50&&typeof t.name==="string"&&t.name.trim();
+ // Foundry v14 HOVER (30) and ALWAYS (50) expose names to any user.
+ const named=[30,50].includes(t.displayName)&&typeof t.name==="string"&&t.name.trim();
  return {name:named?t.name.trim().slice(0,120):null,disposition:t.disposition===-1?"enemy":t.disposition===1?"ally":"neutral",image:publicTokenImage(t.texture?.src,assetBase)};
 }
 export function buildGMSnapshot({user,enabled,system,mode,actors=[],roster=[],encounter,healthEnabled,npcTurnsEnabled=false,assetBase=null}){
