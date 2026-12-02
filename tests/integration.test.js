@@ -73,3 +73,7 @@ test("GM source health opt-in and enemy turn suppression",()=>{
  const s=gmSnapshot({healthEnabled:false,encounter:{...gmEncounter,combatant:{id:"enemy"}}});
  assert.equal(s.characters[0].health,null);assert.equal(s.combat.active,true);assert.equal(s.combat.activeActorId,null);
 });
+
+const enemy={id:"enemy",hidden:false,actor:{type:"npc",hasPlayerOwner:false,name:"Secret"},token:{hidden:false,displayName:50,name:"Public guard",disposition:-1}};
+test("NPC turns are opt-in and use only public token names",()=>{const encounter={...gmEncounter,combatant:enemy,combatants:[linked,enemy]};assert.equal(gmSnapshot({encounter}).combat.npcTurn,undefined);assert.deepEqual(gmSnapshot({encounter,npcTurnsEnabled:true}).combat.npcTurn,{name:"Public guard",disposition:"enemy"});});
+test("hidden NPC turns and private names fail closed",()=>{for(const c of [{...enemy,hidden:true},{...enemy,token:{...enemy.token,hidden:true}}])assert.equal(gmSnapshot({npcTurnsEnabled:true,encounter:{...gmEncounter,combatant:c}}).combat.npcTurn,null);assert.deepEqual(gmSnapshot({npcTurnsEnabled:true,encounter:{...gmEncounter,combatant:{...enemy,token:{...enemy.token,displayName:0}}}}).combat.npcTurn,{name:null,disposition:"enemy"});});

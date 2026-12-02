@@ -51,7 +51,17 @@ export function unavailable(){return {apiVersion:API_VERSION,available:false,sys
 // GM source is deliberately separate from the observer policy. Only explicitly
 // approved world actors are exported; combat data comes from non-hidden linked
 // character tokens in the active encounter, not from the GM's viewed canvas.
-export function buildGMSnapshot({user,enabled,system,mode,actors=[],roster=[],encounter,healthEnabled}){
+// Only explicitly public token names are exported. Never use actor names or actor art.
+export function publicNpcTurn(encounter,enabled){
+ if(!enabled||!encounter?.started||!encounter.isActive)return null;
+ const c=encounter.combatant,t=c?.token,a=c?.actor;
+ if(c?.hidden!==false||t?.hidden!==false||a?.type!=="npc"||a.hasPlayerOwner!==false)return null;
+ if(![-1,0,1].includes(t.disposition))return null;
+ // ALWAYS (50) is the only name-display mode guaranteed public without ownership.
+ const named=t.displayName===50&&typeof t.name==="string"&&t.name.trim();
+ return {name:named?t.name.trim().slice(0,120):null,disposition:t.disposition===-1?"enemy":t.disposition===1?"ally":"neutral"};
+}
+export function buildGMSnapshot({user,enabled,system,mode,actors=[],roster=[],encounter,healthEnabled,npcTurnsEnabled=false}){
  if(!user?.isGM||!enabled)return unavailable();
  const approved=new Set(Array.isArray(roster)?roster:[]);
  const active=!!encounter?.started&&!!encounter?.isActive;
@@ -65,7 +75,7 @@ export function buildGMSnapshot({user,enabled,system,mode,actors=[],roster=[],en
   characters.push({actorId:actor.id,actorUuid:actor.uuid,tokenId:null,name:actor.name,health,inCombat:eligible.length>0,activeTurn:turn});
  }
  characters.sort((a,b)=>a.actorUuid.localeCompare(b.actorUuid));
- // Do not export scene identifiers, enemy turns, or hidden-only encounters.
+ // Do not export scene identifiers or hidden-only encounters. NPC turns are separately opt-in.
  const publicCombat=characters.some(c=>c.inCombat);
- return {apiVersion:API_VERSION,available:true,system,sceneId:null,mode,combat:{active:publicCombat,round:publicCombat&&finite(encounter.round)?encounter.round:null,activeActorId:characters.find(c=>c.activeTurn)?.actorId??null},characters};
+ return {apiVersion:API_VERSION,available:true,system,sceneId:null,mode,combat:{active:publicCombat,round:publicCombat&&finite(encounter.round)?encounter.round:null,activeActorId:characters.find(c=>c.activeTurn)?.actorId??null,...(npcTurnsEnabled?{npcTurn:publicCombat?publicNpcTurn(encounter,true):null}:{})},characters};
 }

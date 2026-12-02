@@ -56,6 +56,7 @@ export function registerSettings(){
  }
  register("integrationEnabled",{name:"Enable observer integration API",hint:"Allow local integrations to read approved visible player-character state on the designated observer only. Does not transmit data to external services.",type:Boolean,default:false,requiresReload:false});
  register("integrationGMEnabled",{name:"Enable GM portrait integration API",hint:"Allow the GM browser to export only explicitly approved roster characters. Independent of the observer API; no observer permissions required.",type:Boolean,default:false,requiresReload:false});
+ register("integrationNpcTurns",{name:"Include public NPC turns",hint:"GM portrait API only. Export visible NPC turn disposition and publicly displayed token name. Hidden combatants and private names are excluded.",type:Boolean,default:false,requiresReload:false});
  register("integrationRosterOnly",{name:"Restrict observer API to approved roster",hint:"Only affects the observer API. Approved off-scene characters are included if the observer has permission.",type:Boolean,default:false,requiresReload:false});
  register("integrationRoster",{name:"Approved character UUIDs",type:Object,default:[],config:false,requiresReload:false});
  register("integrationHealth",{name:"Include character health",hint:"Allow approved integrations to read current, maximum and temporary HP. Leave off if overlays should not display health.",type:Boolean,default:false,requiresReload:false});
@@ -88,7 +89,7 @@ const groups={
  "Tabletop presentation":["tabletopShowChat","tabletopShowCombat","tabletopInitiativeEnabled","tabletopInitiativePosition","tabletopInitiativeSize",...Object.values(modeKeys).filter(k=>k.startsWith("tabletopPresentation"))],
  Bookmarks:["bookmarkHold","bookmarkIndefinite"],
  Sharing:["sharingDestination"],
- Integration:["integrationGMEnabled","integrationEnabled","integrationRosterOnly","integrationHealth"]
+ Integration:["integrationGMEnabled","integrationNpcTurns","integrationEnabled","integrationRosterOnly","integrationHealth"]
 };
 function registerCategoryMenus(){
  const {ApplicationV2}=foundry.applications.api;

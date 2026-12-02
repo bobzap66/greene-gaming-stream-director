@@ -46,3 +46,6 @@ Enable **Integration → Enable GM portrait integration API**, select approved c
 This API is an application-level opt-in, not a sandbox for other scripts already executing in Foundry. It does not create an HTTP endpoint, send socket messages, connect to localhost, or publish browser messages. An external OBS overlay needs a separately configured bridge with its own authentication, origin restrictions and explicit destination. Do not transmit the entire Foundry actor object. Treat all names as untrusted text. A consumer must clear stale state when unavailable or disconnected. The health setting is separate and defaults off. Camera and presentation settings are independent of the API. No camera commands are exposed.
 
 PF2e and SF2e use the common attributes.hp structure where present. Live verification is required in both systems.
+
+### Optional public NPC turns (development)
+GM-only, separately opt-in `integrationNpcTurns` adds `combat.npcTurn` with `name` (public token name or null) and `disposition` (`enemy`, `ally`, `neutral`), or null. Requires an eligible approved PC in combat. Hidden combatants, player-owned NPCs and private names are excluded. Observer API unchanged. No images yet.
