@@ -51,7 +51,7 @@ export function unavailable(){return {apiVersion:API_VERSION,available:false,sys
 // GM source is deliberately separate from the observer policy. Only explicitly
 // approved world actors are exported; combat data comes from non-hidden linked
 // character tokens in the active encounter, not from the GM's viewed canvas.
-// Only explicitly public token names are exported. Never use actor names or actor art.
+// Only explicitly public token names are exported. Actor art requires a separate GM opt-in.
 export function publicTokenImage(src,base){
  if(typeof src!=="string"||!src.trim()||src.length>4096)return null;
  try{const url=base?new URL(src,base):new URL(src);
@@ -59,16 +59,16 @@ export function publicTokenImage(src,base){
   return url.href.length<=4096?url.href:null;
  }catch{return null;}
 }
-export function publicNpcTurn(encounter,enabled,assetBase){
+export function publicNpcTurn(encounter,enabled,assetBase,actorArtEnabled=false){
  if(!enabled||!encounter?.started||!encounter.isActive)return null;
  const c=encounter.combatant,t=c?.token,a=c?.actor;
  if(c?.hidden!==false||t?.hidden!==false||a?.type!=="npc"||a.hasPlayerOwner!==false)return null;
  if(![-1,0,1].includes(t.disposition))return null;
  // Foundry v14 HOVER (30) and ALWAYS (50) expose names to any user.
  const named=[30,50].includes(t.displayName)&&typeof t.name==="string"&&t.name.trim();
- return {name:named?t.name.trim().slice(0,120):null,disposition:t.disposition===-1?"enemy":t.disposition===1?"ally":"neutral",image:publicTokenImage(t.texture?.src,assetBase)};
+ return {name:named?t.name.trim().slice(0,120):null,disposition:t.disposition===-1?"enemy":t.disposition===1?"ally":"neutral",image:publicTokenImage(t.texture?.src,assetBase),...(actorArtEnabled&&named?{actorImage:publicTokenImage(a.img,assetBase)}:{})};
 }
-export function buildGMSnapshot({user,enabled,system,mode,actors=[],roster=[],encounter,healthEnabled,npcTurnsEnabled=false,assetBase=null}){
+export function buildGMSnapshot({user,enabled,system,mode,actors=[],roster=[],encounter,healthEnabled,npcTurnsEnabled=false,npcActorArtEnabled=false,assetBase=null}){
  if(!user?.isGM||!enabled)return unavailable();
  const approved=new Set(Array.isArray(roster)?roster:[]);
  const active=!!encounter?.started&&!!encounter?.isActive;
@@ -84,5 +84,5 @@ export function buildGMSnapshot({user,enabled,system,mode,actors=[],roster=[],en
  characters.sort((a,b)=>a.actorUuid.localeCompare(b.actorUuid));
  // Do not export scene identifiers or hidden-only encounters. NPC turns are separately opt-in.
  const publicCombat=characters.some(c=>c.inCombat);
- return {apiVersion:API_VERSION,available:true,system,sceneId:null,mode,combat:{active:publicCombat,round:publicCombat&&finite(encounter.round)?encounter.round:null,activeActorId:characters.find(c=>c.activeTurn)?.actorId??null,...(npcTurnsEnabled?{npcTurn:publicCombat?publicNpcTurn(encounter,true,assetBase):null}:{})},characters};
+ return {apiVersion:API_VERSION,available:true,system,sceneId:null,mode,combat:{active:publicCombat,round:publicCombat&&finite(encounter.round)?encounter.round:null,activeActorId:characters.find(c=>c.activeTurn)?.actorId??null,...(npcTurnsEnabled?{npcTurn:publicCombat?publicNpcTurn(encounter,true,assetBase,npcActorArtEnabled):null}:{})},characters};
 }

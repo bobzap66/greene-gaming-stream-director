@@ -49,3 +49,6 @@ PF2e and SF2e use the common attributes.hp structure where present. Live verific
 
 ### Optional public NPC turns (development)
 GM-only, separately opt-in `integrationNpcTurns` adds `combat.npcTurn` with `name` (public token name for Hovered or Always display mode, otherwise null) and `disposition` (`enemy`, `ally`, `neutral`), or null. Requires an eligible approved PC in combat. Hidden combatants, player-owned NPCs and private names are excluded. Observer API unchanged. The optional `image` field is the active token texture URL (HTTP(S), resolved against the Foundry document base), or null. Video textures, credential-bearing URLs and unsupported schemes are omitted. No actor artwork fallback; consumers may fail to load protected assets.
+
+### Optional NPC actor artwork (0.7.2-beta.3)
+The GM-only `integrationNpcActorArt` setting defaults off. When enabled alongside public NPC turns, a publicly named non-hidden NPC may export an additional `combat.npcTurn.actorImage` URL from its actor sheet. The existing `image` remains token artwork. Disable the setting before disguised or spoiler-sensitive encounters. No actor names or actor documents are exported. Observer API unchanged.

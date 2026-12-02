@@ -36,7 +36,7 @@ let gmPending=null,gmLast=null;
 const gmActive=()=>game.ready&&game.user?.isGM&&setting("integrationGMEnabled");
 function gmSnapshot(){
  if(!gmActive())return unavailable();
- try{return buildGMSnapshot({user:game.user,enabled:true,system:game.system.id,mode:setting("observerMode"),actors:Array.from(game.actors),roster:setting("integrationRoster"),encounter:game.combat,healthEnabled:setting("integrationHealth"),npcTurnsEnabled:setting("integrationNpcTurns"),assetBase:globalThis.document?.baseURI??globalThis.location?.href});}
+ try{return buildGMSnapshot({user:game.user,enabled:true,system:game.system.id,mode:setting("observerMode"),actors:Array.from(game.actors),roster:setting("integrationRoster"),encounter:game.combat,healthEnabled:setting("integrationHealth"),npcTurnsEnabled:setting("integrationNpcTurns"),npcActorArtEnabled:setting("integrationNpcActorArt"),assetBase:globalThis.document?.baseURI??globalThis.location?.href});}
  catch(e){console.warn(ID,"GM integration snapshot failed",e);return unavailable();}
 }
 function gmPublish(value){
@@ -66,7 +66,7 @@ export function registerIntegration(){
  });
  for(const event of ["canvasReady","createActor","deleteActor","updateActor","updateToken","createToken","deleteToken","updateCombat","createCombat","deleteCombat","updateCombatant","createCombatant","deleteCombatant","combatTurnChange","sightRefresh","createItem","updateItem","deleteItem","createActiveEffect","updateActiveEffect","deleteActiveEffect"])Hooks.on(event,()=>{schedule();gmSchedule();});
  Hooks.on("canvasTearDown",()=>{if(!subscribers.size)return;clearTimeout(pending);pending=null;publish(unavailable());});
- Hooks.on("updateSetting",doc=>{if([ID+".integrationNpcTurns",ID+".integrationGMEnabled",ID+".integrationEnabled",ID+".integrationHealth",ID+".integrationRosterOnly",ID+".integrationRoster",ID+".observerId",ID+".observerMode"].includes(doc?.key)){schedule();gmSchedule();}});
+ Hooks.on("updateSetting",doc=>{if([ID+".integrationNpcActorArt",ID+".integrationNpcTurns",ID+".integrationGMEnabled",ID+".integrationEnabled",ID+".integrationHealth",ID+".integrationRosterOnly",ID+".integrationRoster",ID+".observerId",ID+".observerMode"].includes(doc?.key)){schedule();gmSchedule();}});
 }
 
  // Separate API and subscription lifecycle: never widen the existing observer API.
