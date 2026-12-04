@@ -78,7 +78,7 @@ async function update(){
  const current={x:stage.pivot.x,y:stage.pivot.y,scale:stage.scale.x};
  const members=points.map(p=>p.id).sort().join(",");
  const center={x:stage.position.x,y:stage.position.y};
- const key=[sceneId,active,style,cinematic,members,setting("cinematicPadding"),innerWidth,innerHeight,JSON.stringify(rect),command.mode,command.tokenId,command.issuedAt].join("|");
+ const key=[sceneId,active,style,cinematic,members,setting("cinematicPadding"),innerWidth,innerHeight,JSON.stringify(rect),command.mode,command.tokenId,command.issuedAt,command.mode==='follow'?setting('followZoom'):null].join("|");
  const options={margin:layout?setting("frameMargin")/100:0,padding:cinematic?setting("cinematicPadding")*grid:layout?0:setting("padding")*grid,maxScale:setting("maxZoom"),force:key!==last?.key};
  const autoFrame=()=>safeTarget(points,rect,center,current,options);
  let exploredRect=null;
@@ -97,7 +97,7 @@ async function update(){
   });
   if(exploredRect)exploredRect=unionVisible(exploredRect,[...individuals,...parties]);
  }
- const target=command.mode==="auto"?autoFrame():manualTarget(command,{rect,center,current,sceneRect:canvas.dimensions.sceneRect,exploredRect,tokenVision,wideMargin:setting("wideMargin")/100,autoFrame,token:canvas.tokens.get(command.tokenId),visible,maxScale:options.maxScale,frame:t=>safeTarget([point(t)],rect,center,current,options)});
+ const target=command.mode==="auto"?autoFrame():manualTarget(command,{rect,center,current,sceneRect:canvas.dimensions.sceneRect,exploredRect,tokenVision,wideMargin:setting("wideMargin")/100,autoFrame,token:canvas.tokens.get(command.tokenId),visible,maxScale:options.maxScale,frame:t=>safeTarget([point(t)],rect,center,current,{...options,zoomFactor:setting('followZoom')/100})});
 
  if(!target)return;
  if(Math.hypot(target.x-current.x,target.y-current.y)*current.scale<2&&Math.abs(target.scale-current.scale)<.005){last={...target,key};return;}

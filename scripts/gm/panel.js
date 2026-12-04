@@ -115,6 +115,8 @@ function refreshPanel(){
  if(status)status.textContent=observer()?.active?"Observer online":observer()?"Observer offline":"No observer assigned";
  const style=root.querySelector("[data-combat-style]");
  if(style)style.value=setting("combatStyle");
+ const follow=root.querySelector("[data-follow-zoom]");
+ if(follow){follow.parentElement.hidden=setting("observerMode")==="tabletop";follow.value=String(setting("followZoom"));root.querySelector("[data-follow-zoom-value]").textContent=follow.value+"%";}
  const scaleControl=root.querySelector("[data-tabletop-scale]");
  if(scaleControl){scaleControl.parentElement.hidden=setting("observerMode")!=="tabletop";scaleControl.disabled=!canvas.ready;scaleControl.value=tabletopDisplayMode(canvas.scene?.getFlag(ID,"tabletopDisplayMode"));}
  const current=root.querySelector("[data-mode]");
@@ -172,6 +174,13 @@ export function registerGMDirector(){
     const icon=document.createElement("i");icon.className="fas "+icons[mode];const label=document.createElement("span");label.textContent=labels[mode];b.append(icon,label);b.onclick=safeAction(()=>selectMode(mode));grid.append(b);
    }
    result.append(grid);
+   const followLabel=document.createElement("label");Object.assign(followLabel.style,{display:"flex",alignItems:"center",gap:"8px"});
+   const followText=document.createElement("span");followText.textContent="Follow zoom";
+   const followZoom=document.createElement("input");followZoom.type="range";followZoom.min="50";followZoom.max="150";followZoom.step="5";followZoom.dataset.followZoom="";followZoom.value=String(setting("followZoom"));followZoom.style.flex="1";followZoom.setAttribute("aria-label","Follow Token zoom percentage");
+   const followValue=document.createElement("span");followValue.dataset.followZoomValue="";followValue.textContent=followZoom.value+"%";
+   followZoom.oninput=()=>{followValue.textContent=followZoom.value+"%";};
+   followZoom.onchange=safeAction(async()=>{if(game.user?.isGM)await game.settings.set(ID,"followZoom",Number(followZoom.value));});
+   followLabel.append(followText,followZoom,followValue);result.append(followLabel);
    const scaleLabel=document.createElement("label");scaleLabel.textContent="Tabletop scene scale ";
    const scaleSelect=document.createElement("select");scaleSelect.dataset.tabletopScale="";
    for(const [value,name] of [["physical","Physical Scale (calibrated)"],["fit","Fit Scene (entire map)"],["free","Free Scale (Mirror GM to set zoom)"]]){const option=document.createElement("option");option.value=value;option.textContent=name;scaleSelect.append(option);}

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.2-beta.2
+
+- NPC turn banners now support public Hovered and Always token name display modes; owner-only, controlled and hidden names remain excluded.
+
+## 0.7.2-beta.1
+
+- Opt-in NPC turn metadata and token artwork for GM portrait integrations.
+- Adjustable broadcast Follow Token zoom, default 75%.
+- Beta only; separate pinned manifest. Live Foundry and Forge validation pending.
+
 ## 0.6.0.1
 
 - Standby and Technical Difficulties production roles; mapped-only toolbar, draggable persistent position, collapsed-state persistence and configurable shortcuts.
@@ -19,3 +29,6 @@
 ## 0.1.2
 - Fixed scene-independent combat detection using Foundry's active combat state.
 - Camera acceptance tests passed in the Curtain Call test world.
+
+## 0.7.2-beta.3
+- Optional, default-off GM export of actor artwork for publicly named NPC turns. Token artwork remains available; hidden or privately named combatants never export actor artwork.

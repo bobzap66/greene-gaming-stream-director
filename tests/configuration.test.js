@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {portableKeys,presets,makeDocument,parseDocument,validateSettings,changesFor,applyChanges} from "../scripts/configuration/policy.js";
-const specs={observerMode:{type:String,choices:{broadcast:"Broadcast",tabletop:"Tabletop"}},combatStyle:{type:String,choices:{tactical:"Tactical",cinematic:"Cinematic",hybrid:"Hybrid"}},transition:{type:Number,range:{min:100,max:2000}},presentationEnabled:{type:Boolean},regions:{type:Object,default:{camera:{x:0,y:0,w:100,h:100}}}};
+const specs={followZoom:{type:Number,range:{min:50,max:150}},observerMode:{type:String,choices:{broadcast:"Broadcast",tabletop:"Tabletop"}},combatStyle:{type:String,choices:{tactical:"Tactical",cinematic:"Cinematic",hybrid:"Hybrid"}},transition:{type:Number,range:{min:100,max:2000}},presentationEnabled:{type:Boolean},regions:{type:Object,default:{camera:{x:0,y:0,w:100,h:100}}}};
 const spec=k=>specs[k]?{...specs[k],scope:"world"}:undefined;
 test("portable keys exclude sensitive and world-specific state",()=>{
  for(const k of ["observerId","enabled","integrationRoster","integrationGMEnabled","integrationEnabled","integrationHealth","integrationRosterOnly","cameraCommand","dismissCommand","tabletopWidth","displayProfiles","tabletopCalibration","tabletopPositions","sharingDestination","customPresets"])assert.ok(!portableKeys.includes(k),k);
@@ -33,3 +33,5 @@ test("failed writes attempt rollback",async()=>{
  await assert.rejects(applyChanges([{key:"a",previous:1,value:3},{key:"b",previous:2,value:4}],async(k,v)=>{current[k]=v;if(k==="b"&&fail){fail=false;throw Error("write failed");}}),/previous settings restored/);
  assert.deepEqual(current,{a:1,b:2});
 });
+
+test("Follow zoom is portable and bounded",()=>{assert.ok(portableKeys.includes("followZoom"));assert.deepEqual(validateSettings({followZoom:75},spec),{followZoom:75});assert.throws(()=>validateSettings({followZoom:151},spec));});

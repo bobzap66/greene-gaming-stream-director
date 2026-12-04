@@ -33,6 +33,7 @@ export function registerSettings(){
  register("actionHold",{name:"Combat action hold (ms)",hint:"Duration to retain an action shot after a public roll.",type:Number,default:6000,range:{min:1000,max:15000,step:200},requiresReload:false});
  register("actionLimit",{name:"Continuous action shot limit",hint:"Maximum duration of a chain of rolls by the same actor. Unlimited still expires after the ordinary hold if no further roll occurs.",type:Number,default:30,choices:Object.fromEntries([[0,"Unlimited"],...Array.from({length:23},(_,i)=>[10+i*5,`${10+i*5} seconds`])]),requiresReload:false});
  register("cinematicPadding",{name:"Cinematic combat context (grid squares)",hint:"Extra space on each side of the acting combatant and targets.",type:Number,default:2.5,range:{min:1,max:6,step:.5},requiresReload:false});
+ register("followZoom",{name:"Follow Token zoom (%)",hint:"Broadcast Follow Token only. 75% gives a wider view; 100% restores original framing. Maximum zoom and token fit still apply.",type:Number,default:75,range:{min:50,max:150,step:5},requiresReload:false});
  register("wideMargin",{name:"Wide Shot exploration margin (%)",hint:"Extra space around explored bounds, as a percentage of their width and height.",type:Number,default:10,range:{min:0,max:60,step:5},requiresReload:false});
  register("layoutEnabled",{name:"Enable broadcast layout",hint:"Observer-only window and chat positioning.",type:Boolean,default:false});
  register("bookmarkHold",{name:"Bookmark hold duration (seconds)",hint:"Return to the preceding camera mode after this hold plus the selected transition duration.",type:Number,default:10,range:{min:2,max:60,step:1},requiresReload:false});
@@ -56,6 +57,8 @@ export function registerSettings(){
  }
  register("integrationEnabled",{name:"Enable observer integration API",hint:"Allow local integrations to read approved visible player-character state on the designated observer only. Does not transmit data to external services.",type:Boolean,default:false,requiresReload:false});
  register("integrationGMEnabled",{name:"Enable GM portrait integration API",hint:"Allow the GM browser to export only explicitly approved roster characters. Independent of the observer API; no observer permissions required.",type:Boolean,default:false,requiresReload:false});
+ register("integrationNpcTurns",{name:"Include public NPC turns",hint:"GM portrait API only. Export visible NPC turn disposition, publicly displayed token name and token artwork URL. Hidden combatants and private names are excluded.",type:Boolean,default:false,requiresReload:false});
+ register("integrationNpcActorArt",{name:"Allow NPC character artwork",hint:"GM portrait API only. Opt in to actor-sheet artwork for publicly named NPC turns. Artwork may reveal disguises or identity; disable before a secret encounter. Hidden and privately named combatants never export actor artwork.",type:Boolean,default:false,requiresReload:false});
  register("integrationRosterOnly",{name:"Restrict observer API to approved roster",hint:"Only affects the observer API. Approved off-scene characters are included if the observer has permission.",type:Boolean,default:false,requiresReload:false});
  register("integrationRoster",{name:"Approved character UUIDs",type:Object,default:[],config:false,requiresReload:false});
  register("integrationHealth",{name:"Include character health",hint:"Allow approved integrations to read current, maximum and temporary HP. Leave off if overlays should not display health.",type:Boolean,default:false,requiresReload:false});
@@ -80,7 +83,7 @@ export const setting=key=>game.settings.get(ID,key);
 export function isObserver(){return !!game.user&&!game.user.isGM&&game.user.id===setting("observerId");}
 
 const groups={
- Camera:["groupDistance","padding","minZoom","maxZoom","transition","frameMargin","wideMargin"],
+ Camera:["groupDistance","padding","minZoom","maxZoom","transition","frameMargin","wideMargin","followZoom"],
  Combat:["combatStyle","actionAware","actionHold","actionLimit","cinematicPadding"],
  Broadcast:["presentationEnabled",...Object.keys(modeKeys).filter(k=>k.startsWith("presentation")&&k!=="presentationEnabled")],
  "Broadcast layout":["layoutEnabled","artEnabled","chatEnabled","combatEnabled","chatScale"],
@@ -88,7 +91,7 @@ const groups={
  "Tabletop presentation":["tabletopShowChat","tabletopShowCombat","tabletopInitiativeEnabled","tabletopInitiativePosition","tabletopInitiativeSize",...Object.values(modeKeys).filter(k=>k.startsWith("tabletopPresentation"))],
  Bookmarks:["bookmarkHold","bookmarkIndefinite"],
  Sharing:["sharingDestination"],
- Integration:["integrationGMEnabled","integrationEnabled","integrationRosterOnly","integrationHealth"]
+ Integration:["integrationGMEnabled","integrationNpcTurns","integrationNpcActorArt","integrationEnabled","integrationRosterOnly","integrationHealth"]
 };
 function registerCategoryMenus(){
  const {ApplicationV2}=foundry.applications.api;
