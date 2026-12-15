@@ -38,6 +38,8 @@ export function registerSettings(){
  register("layoutEnabled",{name:"Enable broadcast layout",hint:"Observer-only window and chat positioning.",type:Boolean,default:false});
  register("bookmarkHold",{name:"Bookmark hold duration (seconds)",hint:"Return to the preceding camera mode after this hold plus the selected transition duration.",type:Number,default:10,range:{min:2,max:60,step:1},requiresReload:false});
  register("bookmarkIndefinite",{name:"Hold bookmarks indefinitely",hint:"Disable automatic return for subsequently recalled bookmarks.",type:Boolean,default:false,requiresReload:false});
+ register("observerAudioMonitor",{name:"Monitor broadcast observer audio",hint:"Warn the GM if Foundry audio is locked, muted, suspended or cannot be verified. Does not measure OBS output.",type:Boolean,default:true,requiresReload:false});
+ register("observerAudioAutoUnlock",{name:"Attempt OBS observer audio unlock (experimental)",hint:"Try Foundry’s initial mouse movement listener in the dedicated embedded OBS browser. A real interaction may still be necessary.",type:Boolean,default:false,requiresReload:false});
  register("presentationEnabled",{name:"Enable broadcast presentation",hint:"Observer-only interface cleanup and automatic presentation.",type:Boolean,default:false,requiresReload:false});
  for(const [key,name] of Object.entries({Navigation:"Hide scene navigation",Controls:"Hide canvas controls",Hotbar:"Hide macro hotbar",Players:"Hide player list",Pause:"Hide pause indicator",ChatInput:"Hide chat input",Chat:"Show chat log",Combat:"Automatically display combat tracker",DismissArt:"Automatically dismiss artwork",DismissJournal:"Automatically dismiss journals",DismissUserConfig:"Automatically dismiss Player Configuration"}))register("presentation"+key,{name:"Broadcast: "+name,type:Boolean,default:true,requiresReload:false});
  register("presentationPF2eHUD",{name:"Broadcast: hide PF2e Persistent HUD",hint:"Hide the PF2e HUD module persistent controls on the stream observer without changing its settings.",type:Boolean,default:true,requiresReload:false});
@@ -85,7 +87,7 @@ export function isObserver(){return !!game.user&&!game.user.isGM&&game.user.id==
 const groups={
  Camera:["groupDistance","padding","minZoom","maxZoom","transition","frameMargin","wideMargin","followZoom"],
  Combat:["combatStyle","actionAware","actionHold","actionLimit","cinematicPadding"],
- Broadcast:["presentationEnabled",...Object.keys(modeKeys).filter(k=>k.startsWith("presentation")&&k!=="presentationEnabled")],
+ Broadcast:["observerAudioMonitor","observerAudioAutoUnlock","presentationEnabled",...Object.keys(modeKeys).filter(k=>k.startsWith("presentation")&&k!=="presentationEnabled")],
  "Broadcast layout":["layoutEnabled","artEnabled","chatEnabled","combatEnabled","chatScale"],
  Tabletop:["tabletopWidth","tabletopGridInches","tabletopRememberPosition","tabletopSnapMovement","tabletopLayoutEnabled","tabletopArtEnabled","tabletopChatEnabled","tabletopCombatEnabled","tabletopChatScale"],
  "Tabletop presentation":["tabletopShowChat","tabletopShowCombat","tabletopInitiativeEnabled","tabletopInitiativePosition","tabletopInitiativeSize",...Object.values(modeKeys).filter(k=>k.startsWith("tabletopPresentation"))],

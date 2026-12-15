@@ -8,7 +8,7 @@ permissions:
   contents: write
 jobs:
   release:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/npc-turn-indicator' || startsWith(github.ref, 'refs/tags/v')
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/npc-turn-indicator' || github.ref == 'refs/heads/feature/observer-audio-readiness' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +23,7 @@ jobs:
           VERSION=$(node -p "require('./module.json').version")
           TAG="v$VERSION"
           if [[ "$GITHUB_REF" == refs/tags/* && "$GITHUB_REF_NAME" != "$TAG" ]]; then exit 1; fi
-          if [[ "$GITHUB_REF" == refs/heads/feature/npc-turn-indicator && "$VERSION" != *-beta.* ]]; then exit 1; fi
+          if [[ "$GITHUB_REF" == refs/heads/feature/* && "$VERSION" != *-beta.* ]]; then exit 1; fi
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           mkdir -p dist
           cp module.json dist/module.json

@@ -1,3 +1,4 @@
+import {renderAudioStatus} from "../audio/runtime.js";
 import {registerViewport,toggleViewport} from "./viewport.js";
 import {tabletopDisplayMode} from "../tabletop/policy.js";
 import {ID,setting} from "../settings.js";
@@ -113,6 +114,7 @@ function refreshPanel(){
  const command=effectiveCommand(setting("cameraCommand"),canvas.scene?.id,setting("observerId"));
  const status=root.querySelector("[data-status]");
  if(status)status.textContent=observer()?.active?"Observer online":observer()?"Observer offline":"No observer assigned";
+ renderAudioStatus(root.querySelector("[data-observer-audio]"));
  const style=root.querySelector("[data-combat-style]");
  if(style)style.value=setting("combatStyle");
  const follow=root.querySelector("[data-follow-zoom]");
@@ -166,6 +168,7 @@ export function registerGMDirector(){
   _replaceHTML(result,content){
    content.replaceChildren(result);Object.assign(result.style,{display:"grid",gap:"8px",padding:"4px"});
    const status=document.createElement("div");status.dataset.status="";result.append(status);
+   const audio=document.createElement("div");audio.dataset.observerAudio="";result.append(audio);
    const current=document.createElement("div");current.dataset.mode="";current.style.fontWeight="bold";result.append(current);
    const grid=document.createElement("div");Object.assign(grid.style,{display:"grid",gridTemplateColumns:"repeat(4,minmax(0,1fr))",gap:"5px"});
    for(const mode of MODES){
@@ -213,7 +216,7 @@ export function registerGMDirector(){
  Hooks.once("ready",()=>{
   if(!game.user?.isGM)return;
   Hooks.on("updateScene",scene=>{if(scene.id===canvas.scene?.id)refreshPanel();});
-  Hooks.on("updateSetting",refreshPanel);Hooks.on("userConnected",refreshPanel);
+  Hooks.on("ggsdObserverAudioChanged",refreshPanel);Hooks.on("updateSetting",refreshPanel);Hooks.on("userConnected",refreshPanel);
   Hooks.on("canvasTearDown",()=>{cancelBookmark();stopPick();stopMirror();});
   Hooks.on("canvasReady",()=>{if(setting("cameraCommand")?.mode!=="auto")safeAction(()=>publish("auto"))();refreshPanel();});
   if(setting("cameraCommand")?.mode!=="auto"&&canvas.ready)safeAction(()=>publish("auto"))();
