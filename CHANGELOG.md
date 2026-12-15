@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.3-beta.2
+
+- Use Foundry v14’s observed pointerdown first-gesture event instead of the outdated documented mousemove listener.
+- Report auto-unlock attempt status when audio remains locked; preserve manual warning and opt-in gating. Live verification still required.
+
+## 0.7.3-beta.1
+
+- Broadcast observer audio lock, mute, context and stale-report warnings in the GM Director and OBS toolbar.
+- Gameplay transition confirmation includes unverified readiness; manual OBS gameplay transitions also warn on observer audio faults.
+- Optional experimental first-gesture attempt on the embedded OBS observer only. No OBS mixer/output verification yet. Live validation required.
+
 ## 0.7.2-beta.2
 
 - NPC turn banners now support public Hovered and Always token name display modes; owner-only, controlled and hidden names remain excluded.

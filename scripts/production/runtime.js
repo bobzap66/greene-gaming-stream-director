@@ -1,7 +1,9 @@
+import {observerAudioState,renderAudioStatus} from "../audio/runtime.js";
+import {audioWarning,audioLabels} from "../audio/policy.js";
 import {registerCues,drawCues} from "./cues.js";
 import {ID,setting} from "../settings.js";
 import {roles,normalizeStatus,productionWarning,protectedScene,mappedRoles} from "./policy.js";
-let transport=null,status=null,root=null,interval=null,busy=false,polling=null,lastWarning=null,lastSuccess=0,lastMappings=null,drawInterval=null,choosing=false;
+let transport=null,status=null,root=null,interval=null,busy=false,polling=null,lastWarning=null,lastSuccess=0,lastMappings=null,drawInterval=null,choosing=false,gameplayAudioWarning=null;
 const enabled=()=>game.ready&&game.user?.isGM&&setting("obsProductionEnabled");
 const fresh=()=>status&&Date.now()-lastSuccess<8000;
 const layoutKey=()=>ID+":production-layout:"+game.world.id+":"+game.user.id;
@@ -27,8 +29,14 @@ function draw(){
  root.querySelector("[data-obs-status]").textContent=!s?"OBS bridge waiting":!s.enabled?"OBS disabled locally":!s.connected?"OBS disconnected":!s.active?"OBS • another campaign selected":(s.streaming?"LIVE":"Not live")+" · "+(s.recording?"REC":"Not recording");
  root.querySelector("[data-obs-scene]").textContent=s?.connected?s.scene||"Unknown scene":"No current scene";
  const warning=setting("obsProductionWarnings")?productionWarning(s,{combat:!!game.combat?.started&&!!game.combat?.isActive,expectRecording:setting("obsExpectRecording")}):null;
+ const audioState=observerAudioState();renderAudioStatus(root.querySelector("[data-observer-audio]"));
+ const audioIssue=audioWarning(audioState);
+ // A manual OBS switch into gameplay also deserves a new warning, even if startup already warned.
+ const onGameplay=!!s?.connected&&s.active&&!!s.mappings.gameplay&&s.scene===s.mappings.gameplay;
+ if(onGameplay&&audioIssue&&gameplayAudioWarning!==audioIssue)ui.notifications.warn("Stream Director gameplay audio: "+audioIssue);
+ gameplayAudioWarning=onGameplay?audioIssue:null;
  const warningNode=root.querySelector("[data-obs-warning]");warningNode.textContent=warning||"";warningNode.hidden=!warning;
- root.style.borderColor=warning?"#e5a84c":"#777";
+ root.style.borderColor=(warning||audioIssue)?"#e5a84c":"#777";
  root.querySelector("[data-obs-status]").style.color=warning?"#ffd18a":"#eee";
  const mapped=new Set(mappedRoles(s||lastMappings));
  root.querySelector("[data-obs-empty]").hidden=mapped.size>0;
@@ -67,11 +75,13 @@ async function adjustBreak(action,minutes){
 async function change(role){
  if(!enabled()||busy||choosing||!transport||!fresh()||!status.connected||!status.active||!status.mappings[role])return;
  const expectedScene=status.scene,scene=status.mappings[role],t=transport;
+ const audioState=observerAudioState();
+ const readiness=role==="gameplay"&&audioState!=="disabled"&&audioState!=="ready"?"\n\nWARNING: "+audioLabels[audioState]+". Check OBS audio before continuing.":"";
  let breakMinutes;
  if(role==="break"&&setting("obsBreakEnabled")){breakMinutes=await chooseBreak();if(breakMinutes===undefined)return;}
  else if(role==="gameplay"&&protectedScene(status)){
-  if(!confirm("Switch OBS from "+expectedScene+" to "+scene+"? Confirm players are ready and microphones are safe."))return;
- }else if(!confirm("Switch OBS to "+scene+"?"))return;
+  if(!confirm("Switch OBS from "+expectedScene+" to "+scene+"? Confirm players are ready and microphones are safe."+readiness))return;
+ }else if(!confirm("Switch OBS to "+scene+"?"+readiness))return;
  if(!enabled()||t!==transport||!fresh()||!status.active||status.scene!==expectedScene||status.mappings[role]!==scene)return;
  busy=true;draw();
  try{const value=await t.request({role,expectedScene,breakMinutes});if(t===transport&&enabled())accept(value);}
@@ -91,7 +101,7 @@ function mount(){
  header.addEventListener("pointermove",e=>{if(drag?.id===e.pointerId)clampPosition(e.clientX-drag.dx,e.clientY-drag.dy);});
  const stop=e=>{if(drag?.id!==e.pointerId)return;drag=null;const rect=root.getBoundingClientRect();saveLayout({x:rect.left,y:rect.top});};
  header.addEventListener("pointerup",stop);header.addEventListener("pointercancel",stop);header.addEventListener("lostpointercapture",stop);
- const body=document.createElement("div"),scene=document.createElement("div"),warning=document.createElement("div");scene.dataset.obsScene="";warning.dataset.obsWarning="";Object.assign(warning.style,{color:"#ffd18a",background:"#5a351a",padding:"5px",fontWeight:"700",borderRadius:"3px"});root.append(warning);const cue=document.createElement('div');cue.dataset.obsCue='';cue.style.color='#e0cd9a';cue.style.fontWeight='bold';root.append(cue);body.append(scene);
+ const body=document.createElement("div"),scene=document.createElement("div"),warning=document.createElement("div");scene.dataset.obsScene="";warning.dataset.obsWarning="";Object.assign(warning.style,{color:"#ffd18a",background:"#5a351a",padding:"5px",fontWeight:"700",borderRadius:"3px"});root.append(warning);const audio=document.createElement("div");audio.dataset.observerAudio="";root.append(audio);const cue=document.createElement('div');cue.dataset.obsCue='';cue.style.color='#e0cd9a';cue.style.fontWeight='bold';root.append(cue);body.append(scene);
  const breakTools=document.createElement("div");breakTools.dataset.breakTools="";breakTools.hidden=true;
  for(const [action,label,minutes] of [["extend","+1 min",1],["extend","+5 min",5],["pause","Pause"],["resume","Resume"],["start","Set timer"],["end","End Break"]]){const b=document.createElement("button");b.type="button";b.dataset.action=action;b.textContent=label;b.style.width="auto";b.onclick=()=>action==="end"?void change("gameplay"):void adjustBreak(action,minutes);breakTools.append(b);}body.append(breakTools);
  const buttons=document.createElement("div");Object.assign(buttons.style,{display:"flex",flexWrap:"wrap",gap:"4px",marginTop:"5px"});
@@ -103,7 +113,7 @@ function mount(){
  if(Number.isFinite(layout.x)&&Number.isFinite(layout.y))clampPosition(layout.x,layout.y);
  window.addEventListener("resize",resize);
 }
-function sync(){if(!enabled()){if(game.ready&&game.user?.isGM)drawCues(null,null);root?.remove();root=null;window.removeEventListener("resize",resize);clearInterval(interval);interval=null;clearInterval(drawInterval);drawInterval=null;status=null;lastMappings=null;lastWarning=null;return;}mount();if(interval===null)interval=setInterval(()=>void refresh(),2500);if(drawInterval===null)drawInterval=setInterval(draw,500);void refresh();}
+function sync(){if(!enabled()){if(game.ready&&game.user?.isGM)drawCues(null,null);root?.remove();root=null;window.removeEventListener("resize",resize);clearInterval(interval);interval=null;clearInterval(drawInterval);drawInterval=null;status=null;lastMappings=null;lastWarning=null;gameplayAudioWarning=null;return;}mount();if(interval===null)interval=setInterval(()=>void refresh(),2500);if(drawInterval===null)drawInterval=setInterval(draw,500);void refresh();}
 export function registerProduction(){
  registerCues();
  game.settings.register(ID,"obsProductionEnabled",{name:"Enable GM OBS production toolbar",hint:"Requires Reactive Portraits OBS setup and paired Chrome extension. GM-only; never starts streams or recordings.",scope:"world",config:true,type:Boolean,default:false,requiresReload:false,onChange:()=>{if(game.ready)sync();}});
@@ -116,5 +126,5 @@ export function registerProduction(){
  }})});
  for(const [role,label] of Object.entries(roles))game.keybindings.register(ID,"obs-"+role,{name:"OBS: "+label,restricted:true,editable:[],onDown:()=>{if(!enabled()||!fresh()||!status.connected||!status.active||!status.mappings[role]||busy)return false;void change(role);return true;}});
  Hooks.once("ready",sync);Hooks.on("updateSetting",d=>{if([ID+".obsProductionEnabled",ID+".obsProductionWarnings",ID+".obsExpectRecording"].includes(d?.key))sync();});
- for(const e of ["updateCombat","createCombat","deleteCombat","combatTurnChange"])Hooks.on(e,draw);
+ for(const e of ["ggsdObserverAudioChanged","updateCombat","createCombat","deleteCombat","combatTurnChange"])Hooks.on(e,draw);
 }
