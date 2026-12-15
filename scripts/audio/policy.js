@@ -31,3 +31,18 @@ export const audioLabels=Object.freeze({
 export function audioWarning(state){
  return !["disabled","checking","ready"].includes(state)?audioLabels[state]??audioLabels.unknown:null;
 }
+
+// Foundry v14 listens for pointerdown (among other discrete gestures), not mousemove.
+// Use one non-bubbling document event: do not target the canvas or simulate a click sequence.
+export function attemptInitialPointer({enabled,embedded,locked,attempted,target,PointerEventClass}){
+ if(!enabled)return "off";
+ if(!embedded)return "not-obs";
+ if(locked!==true)return "not-needed";
+ if(attempted)return attempted;
+ try{
+  target.dispatchEvent(new PointerEventClass("pointerdown",{bubbles:false,cancelable:false,pointerType:"mouse",button:0,buttons:1,isPrimary:true}));
+  return "attempted";
+ }catch{return "error";}
+}
+const attemptLabels=Object.freeze({"off":"", "not-obs":"OBS browser not detected", "not-needed":"", "attempted":"Auto-unlock attempted", "error":"Auto-unlock event failed"});
+export function audioAttemptLabel(value){return typeof value==="string"&&Object.hasOwn(attemptLabels,value)?attemptLabels[value]:"";}

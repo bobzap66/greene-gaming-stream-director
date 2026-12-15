@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.3-beta.2
+
+- Use Foundry v14’s observed pointerdown first-gesture event instead of the outdated documented mousemove listener.
+- Report auto-unlock attempt status when audio remains locked; preserve manual warning and opt-in gating. Live verification still required.
+
 ## 0.7.3-beta.1
 
 - Broadcast observer audio lock, mute, context and stale-report warnings in the GM Director and OBS toolbar.

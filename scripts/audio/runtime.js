@@ -1,7 +1,7 @@
 import {ID,setting,isObserver} from "../settings.js";
-import {inspectAudio,validAudioReport,reportedAudio,audioLabels,audioWarning} from "./policy.js";
+import {inspectAudio,validAudioReport,reportedAudio,audioLabels,audioWarning,attemptInitialPointer,audioAttemptLabel} from "./policy.js";
 const channel="module."+ID;
-let timer=null,requestId=null,sample=null,started=0,observerId=null,lastState="disabled",lastWarning=null,attempted=false;
+let timer=null,requestId=null,sample=null,started=0,observerId=null,lastState="disabled",lastWarning=null,attempted=false,lastAttemptLabel="";
 const configured=()=>game.ready&&setting("observerAudioMonitor")&&setting("observerMode")==="broadcast"&&!!setting("observerId");
 const gmActive=()=>configured()&&!!game.user?.isGM;
 export function observerAudioState(){
@@ -12,7 +12,9 @@ export function observerAudioState(){
 export function renderAudioStatus(node){
  if(!node)return;
  const state=observerAudioState(),warning=audioWarning(state);
- node.hidden=state==="disabled";node.textContent=audioLabels[state];
+ node.hidden=state==="disabled";
+ const detail=state==="locked"?audioAttemptLabel(sample?.attempt):"";
+ node.textContent=audioLabels[state]+(detail?" ("+detail+")":"");
  node.style.color=warning?"#ffd18a":"";
  node.style.fontWeight=warning?"bold":"";
  node.title="Foundry observer audio readiness only. Verify the OBS mixer and output separately.";
@@ -21,7 +23,8 @@ function announce(){
  const state=observerAudioState(),warning=audioWarning(state);
  if(warning&&warning!==lastWarning)ui.notifications.warn("Stream Director: "+warning);
  lastWarning=warning;
- if(state!==lastState){lastState=state;Hooks.callAll("ggsdObserverAudioChanged",state);}
+ const detail=state==="locked"?audioAttemptLabel(sample?.attempt):"";
+ if(state!==lastState||detail!==lastAttemptLabel){lastState=state;lastAttemptLabel=detail;Hooks.callAll("ggsdObserverAudioChanged",state);}
 }
 function poll(){
  if(!gmActive())return;
@@ -42,12 +45,12 @@ function sync(){
  timer=setInterval(poll,3000);poll();
 }
 function attemptUnlock(){
- // Only the dedicated OBS embedded browser; never synthesize gestures on player browsers.
- if(!setting("observerAudioAutoUnlock")||!window.obsstudio||game.audio?.locked!==true||attempted)return;
- attempted=true;
- // Foundry's documented first-gesture listener may accept mousemove in CEF.
- // This is best-effort; never change locked, drain pending or override browser policy.
- document.dispatchEvent(new MouseEvent("mousemove",{bubbles:true}));
+ // Best effort only; do not modify Foundry's private state or bypass browser policy.
+ const result=attemptInitialPointer({enabled:setting("observerAudioAutoUnlock"),
+  embedded:!!window.obsstudio,locked:game.audio?.locked,attempted,
+  target:document,PointerEventClass:window.PointerEvent});
+ if(result==="attempted"||result==="error")attempted=result;
+ return result;
 }
 export function registerObserverAudio(){
  Hooks.once("ready",()=>{
@@ -55,15 +58,15 @@ export function registerObserverAudio(){
    if(!msg||typeof msg!=="object")return;
    if(msg.kind==="observer-audio-request"&&configured()&&isObserver()&&msg.observerId===game.user.id&&game.users.get(msg.gmId)?.isGM&&typeof msg.requestId==="string"&&msg.requestId.length<=64){
     try{
-     attemptUnlock();
+     const attempt=attemptUnlock();
      const state=inspectAudio(game.audio);
-     game.socket.emit(channel,{kind:"observer-audio-report",observerId:game.user.id,gmId:msg.gmId,requestId:msg.requestId,state});
+     game.socket.emit(channel,{kind:"observer-audio-report",observerId:game.user.id,gmId:msg.gmId,requestId:msg.requestId,state,attempt});
     }catch{
      game.socket.emit(channel,{kind:"observer-audio-report",observerId:game.user.id,gmId:msg.gmId,requestId:msg.requestId,state:"unknown"});
     }
    }
    if(msg.kind==="observer-audio-report"&&gmActive()&&validAudioReport(msg,{observerId:setting("observerId"),gmId:game.user.id,requestId})){
-    requestId=null;sample={state:msg.state,received:performance.now()};announce();
+    requestId=null;sample={state:msg.state,attempt:msg.attempt,received:performance.now()};announce();
    }
   });
   Hooks.on("updateSetting",doc=>{
