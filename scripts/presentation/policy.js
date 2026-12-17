@@ -57,3 +57,20 @@ export function openUserConfigurations(instances,UserConfig){
  if(typeof instances?.values!=="function")return [];
  return Array.from(instances.values()).filter(app=>isUserConfiguration(app,UserConfig)&&applicationElement(app)?.isConnected===true);
 }
+
+// Monk's Encounter Aftermath opens the PF2e party actor sheet on a specific tab.
+// Do not match a title, the mere presence of the tab, or unrelated actor sheets.
+export function isPartyAftermath(app){
+ const actor=app?.actor??app?.document??app?.object;
+ const el=applicationElement(app);
+ if(actor?.type!=="party"||app?.popOut===false||typeof app.close!=="function"||el?.isConnected!==true)return false;
+ const active=app._tabs?.[0]?.active==="aftermath"
+  ||Object.values(app.tabGroups??{}).includes("aftermath")
+  ||!!el.querySelector?.('[data-tab="aftermath"].active');
+ return active;
+}
+export function openPartyAftermathApplications(instances,legacyWindows){
+ const modern=typeof instances?.values==="function"?Array.from(instances.values()):[];
+ const legacy=typeof legacyWindows?.values==="function"?Array.from(legacyWindows.values()):Object.values(legacyWindows??{});
+ return [...new Set([...modern,...legacy])].filter(isPartyAftermath);
+}

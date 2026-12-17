@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.3-beta.3
+
+- Automatically close Monk’s PF2e Encounter Aftermath on the designated observer only, using the active Party sheet tab rather than a window title. Independent Broadcast and Tabletop presentation settings default on. Maintenance mode preserves access. Live validation pending.
+
 ## 0.7.3-beta.2
 
 - Use Foundry v14’s observed pointerdown first-gesture event instead of the outdated documented mousemove listener.

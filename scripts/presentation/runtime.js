@@ -1,6 +1,6 @@
 import {ID,setting,modeSetting,isObserver} from "../settings.js";
 import {maintenanceActive} from "./maintenance.js";
-import {hideRules,presentationCSS,combatRows,contentKind,openJournalApplications,applicationElement,isUserConfiguration,openUserConfigurations} from "./policy.js";
+import {hideRules,presentationCSS,combatRows,contentKind,openJournalApplications,applicationElement,isUserConfiguration,openUserConfigurations,isPartyAftermath,openPartyAftermathApplications} from "./policy.js";
 const showChat=()=>setting("observerMode")==="tabletop"?setting("tabletopShowChat"):modeSetting("presentationChat");
 const showCombat=()=>setting("observerMode")==="tabletop"?setting("tabletopShowCombat"):modeSetting("presentationCombat");
 let heartbeat=null;
@@ -18,6 +18,15 @@ function dismissUserConfig(app){
  Promise.resolve().then(()=>{
   if(userConfigEnabled()&&isUserConfiguration(app,userConfigClass())&&applicationElement(app)?.isConnected===true)return app.close();
  }).catch(e=>console.warn(ID,"Automatic Player Configuration dismissal failed",e)).finally(()=>closing.delete(app));
+}
+const aftermathEnabled=()=>enabled()&&game.system.id==="pf2e"&&game.modules.get("monks-pf2e-encounter-aftermath")?.active===true&&modeSetting("presentationDismissAftermath");
+function dismissAftermath(app){
+ if(!aftermathEnabled()||!isPartyAftermath(app)||closing.has(app))return;
+ closing.add(app);
+ // Recheck the role and active tab after rendering has completed.
+ Promise.resolve().then(()=>{
+  if(aftermathEnabled()&&isPartyAftermath(app))return app.close();
+ }).catch(e=>console.warn(ID,"Automatic Party Aftermath dismissal failed",e)).finally(()=>closing.delete(app));
 }
 function clearTimers(){for(const timer of timers.values())clearTimeout(timer);timers.clear();}
 function dismiss(app){
@@ -52,6 +61,7 @@ async function reconcile(){
  if(busy){schedule();return;}busy=true;
  try{
   const on=enabled();
+  if(aftermathEnabled())for(const app of openPartyAftermathApplications(foundry.applications.instances,ui.windows))dismissAftermath(app);
   if(userConfigEnabled())for(const app of openUserConfigurations(foundry.applications.instances,userConfigClass()))dismissUserConfig(app);
   if(on&&modeSetting("presentationDismissJournal")){
    for(const app of openJournalApplications(foundry.applications.instances))dismiss(app);
@@ -85,7 +95,8 @@ async function reconcile(){
 }
 function schedule(){if(!game.ready||(!enabled()&&!ownedCombat&&!timers.size&&!style?.textContent)||queued)return;queued=true;requestAnimationFrame(()=>{queued=false;reconcile();});}
 export function registerPresentation(){
- for(const event of ["renderApplication","renderApplicationV2"])Hooks.on(event,app=>{dismissUserConfig(app);dismiss(app);if(enabled())schedule();});
+ for(const event of ["renderApplication","renderApplicationV2"])Hooks.on(event,app=>{dismissUserConfig(app);dismissAftermath(app);dismiss(app);if(enabled())schedule();});
+ Hooks.on("renderPartySheetPF2e",app=>{dismissAftermath(app);if(aftermathEnabled())schedule();});
  for(const event of ["closeApplication","closeApplicationV2"])Hooks.on(event,clearApp);
  for(const event of ["updateCombat","createCombat","deleteCombat","updateCombatant","createCombatant","deleteCombatant","combatTurnChange","canvasReady","updateSetting","ggsdMaintenanceChanged"])Hooks.on(event,schedule);
  let priorMode;

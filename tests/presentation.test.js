@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {presentationCSS,combatRows,contentKind,openJournalApplications,applicationElement,isUserConfiguration,openUserConfigurations} from "../scripts/presentation/policy.js";
+import {presentationCSS,combatRows,contentKind,openJournalApplications,applicationElement,isUserConfiguration,openUserConfigurations,isPartyAftermath,openPartyAftermathApplications} from "../scripts/presentation/policy.js";
 test("disabled presentation emits no CSS",()=>assert.equal(presentationCSS({enabled:false,presentationPause:true}),""));
 test("selected interface elements hidden without hiding canvas or entire sidebar",()=>{
  const css=presentationCSS({enabled:true,presentationChat:true,presentationPause:true,presentationHotbar:true});
@@ -61,4 +61,25 @@ test("Player Configuration detection only accepts native class instances",()=>{
  assert.equal(isUserConfiguration(config,undefined),false);
  assert.deepEqual(openUserConfigurations(new Map([[1,config],[2,detached],[3,other]]),UserConfig),[config]);
  assert.deepEqual(openUserConfigurations(undefined,UserConfig),[]);
+});
+
+test("Party Aftermath only closes a connected party sheet with the aftermath tab active",()=>{
+ const el={matches:()=>false,isConnected:true,querySelector:()=>null};
+ const app={actor:{type:"party"},element:el,popOut:true,_tabs:[{active:"aftermath"}],close(){}};
+ assert.equal(isPartyAftermath(app),true);
+ assert.equal(isPartyAftermath({...app,actor:{type:"character"}}),false);
+ assert.equal(isPartyAftermath({...app,popOut:false}),false);
+ assert.equal(isPartyAftermath({...app,_tabs:[{active:"overview"}]}),false);
+ assert.equal(isPartyAftermath({...app,element:{...el,isConnected:false}}),false);
+ assert.equal(isPartyAftermath({...app,close:null}),false);
+ assert.equal(isPartyAftermath({...app,_tabs:undefined,tabGroups:{primary:"aftermath"}}),true);
+ assert.equal(isPartyAftermath({...app,_tabs:undefined,element:{...el,querySelector:s=>s==='[data-tab="aftermath"].active'?{}:null}}),true);
+});
+test("Party Aftermath scans both native and legacy registries without double closing",()=>{
+ const app={document:{type:"party"},element:{matches:()=>false,isConnected:true},_tabs:[{active:"aftermath"}],close(){}};
+ const overview={...app,_tabs:[{active:"overview"}]};
+ const other={...app,document:{type:"npc"}};
+ assert.deepEqual(openPartyAftermathApplications(new Map([[1,app],[2,overview]]),{3:app,4:other}),[app]);
+ assert.deepEqual(openPartyAftermathApplications(undefined,{1:app}),[app]);
+ assert.deepEqual(openPartyAftermathApplications(undefined,undefined),[]);
 });

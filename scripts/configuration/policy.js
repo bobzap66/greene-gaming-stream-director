@@ -1,6 +1,6 @@
 // Portable configuration deliberately excludes identities, permissions, live commands and hardware calibration.
 export const FORMAT="ggsd-portable-settings", VERSION=1;
-const suffixes=["Navigation","Controls","Hotbar","Players","Pause","ChatInput","DismissArt","DismissJournal","DismissUserConfig","PF2eHUD","CombatLimit","DismissDelay"];
+const suffixes=["Navigation","Controls","Hotbar","Players","Pause","ChatInput","DismissArt","DismissJournal","DismissUserConfig","DismissAftermath","PF2eHUD","CombatLimit","DismissDelay"];
 export const portableKeys=Object.freeze([
  "observerMode","groupDistance","padding","minZoom","maxZoom","transition","frameMargin","wideMargin","followZoom",
  "combatStyle","actionAware","actionHold","actionLimit","cinematicPadding","bookmarkHold","bookmarkIndefinite",
