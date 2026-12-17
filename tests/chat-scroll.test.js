@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {registerObserverChatScroll} from "../scripts/presentation/chat-scroll.js";
+import {registerMaintenance} from "../scripts/presentation/maintenance.js";
+
+test("observer chat follows new messages, retries delayed growth, and stops for maintenance or other users",async()=>{
+ const settings={observerId:"obs",observerChatAutoScroll:true,observerMode:"broadcast"};
+ const handlers=new Map(),frames=[],intervals=new Map();
+ let next=0,binding,scrolls=0,popScrolls=0;
+ const on=(event,fn)=>{if(!handlers.has(event))handlers.set(event,[]);handlers.get(event).push(fn);};
+ const fire=event=>{for(const fn of handlers.get(event)??[])fn();};
+ const flush=async()=>{while(frames.length)frames.shift()();await new Promise(resolve=>setImmediate(resolve));};
+ globalThis.game={ready:true,user:{id:"obs",isGM:false},settings:{get:(_id,key)=>settings[key]},keybindings:{register:(_id,_key,value)=>binding=value}};
+ globalThis.Hooks={on,once:on,callAll:fire};
+ globalThis.window={addEventListener(){}};
+ globalThis.requestAnimationFrame=fn=>frames.push(fn);
+ globalThis.setInterval=(fn,ms)=>{assert.equal(ms,500);intervals.set(++next,fn);return next;};
+ globalThis.clearInterval=id=>intervals.delete(id);
+ const el=()=>({isConnected:true,clientHeight:100,getClientRects:()=>[{}]});
+ const chat={rendered:true,element:el(),isAtBottom:false,scrollBottom(opts){assert.deepEqual(opts,{popout:false,waitImages:false,scrollOptions:{behavior:"instant",block:"end"}});scrolls++;this.isAtBottom=true;}};
+ globalThis.ui={chat,notifications:{info(){}}};
+ registerObserverChatScroll();registerMaintenance();
+ fire("ready");await flush();assert.equal(scrolls,1);assert.equal(intervals.size,1);
+ const tick=async()=>{for(const fn of intervals.values())fn();await flush();};
+ await tick();assert.equal(scrolls,1);
+ chat.isAtBottom=false;fire("createChatMessage");fire("renderChatMessageHTML");await flush();assert.equal(scrolls,2);
+ chat.isAtBottom=false;await tick();assert.equal(scrolls,3);
+ chat.isAtBottom=false;chat.element.clientHeight=0;await tick();assert.equal(scrolls,3);
+ chat.popout={rendered:true,element:el(),isAtBottom:false,scrollBottom(){popScrolls++;this.isAtBottom=true;}};
+ await tick();assert.equal(popScrolls,1);assert.equal(scrolls,3);
+ chat.element.clientHeight=100;assert.equal(binding.onDown(),true);await flush();assert.equal(intervals.size,0);assert.equal(scrolls,3);
+ fire("createChatMessage");await flush();assert.equal(scrolls,3);
+ assert.equal(binding.onDown(),true);await flush();assert.equal(intervals.size,1);assert.equal(scrolls,4);
+ chat.isAtBottom=false;fire("createChatMessage");game.user={id:"gm",isGM:true};fire("updateSetting");await flush();assert.equal(scrolls,4);assert.equal(intervals.size,0);
+ game.user={id:"player",isGM:false};fire("updateSetting");await flush();assert.equal(scrolls,4);
+ game.user={id:"obs",isGM:false};settings.observerChatAutoScroll=false;fire("updateSetting");await flush();assert.equal(intervals.size,0);
+ settings.observerChatAutoScroll=true;settings.observerMode="tabletop";fire("updateSetting");await flush();assert.equal(scrolls,5);
+ // A stuck native scroll promise must not spawn concurrent calls on the same log.
+ chat.isAtBottom=false;let resolveScroll;chat.scrollBottom=()=>{scrolls++;return new Promise(resolve=>resolveScroll=resolve);};
+ await tick();await tick();assert.equal(scrolls,6);resolveScroll();await flush();
+ chat.isAtBottom=false;await tick();assert.equal(scrolls,7);resolveScroll();await flush();
+});

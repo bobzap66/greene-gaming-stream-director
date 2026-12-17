@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.3-beta.4
+
+- Keep the designated observer’s visible chat at the bottom using the native Foundry v14 chat API; recover from missed message events and delayed resizing with a half-second watchdog. Default on in both modes; maintenance suspends it. Includes beta.3 Aftermath dismissal. Live validation pending.
+
 ## 0.7.3-beta.3
 
 - Automatically close Monk’s PF2e Encounter Aftermath on the designated observer only, using the active Party sheet tab rather than a window title. Independent Broadcast and Tabletop presentation settings default on. Maintenance mode preserves access. Live validation pending.

@@ -39,7 +39,7 @@ All shortcuts below are defaults and can be customized in Foundry's Configure Co
 | `Alt+Shift+C` | Open tabletop ruler calibration on the designated observer (Tabletop mode, camera enabled). |
 | `Alt+Shift+U` | Toggle maintenance mode: temporarily restore the normal Foundry interface and sidebar, then press again to restore broadcast presentation and layout. |
 
-The maintenance shortcut works on the designated observer when presentation or layout is enabled. Camera direction continues running, world settings are unchanged, and refreshing the observer exits maintenance mode. Use it to access Game Settings without asking the GM to disable broadcast presentation.
+The maintenance shortcut works on the designated observer when presentation, layout or chat follow is enabled. Camera direction continues running, world settings are unchanged, and refreshing the observer exits maintenance mode. Use it to access Game Settings without asking the GM to disable broadcast presentation.
 
 **Hotbar alternative:** Click **Create director hotbar macro** in the GM Director panel, then drag **Open Stream Director** from the Macros directory to your preferred hotbar slot.
 
@@ -256,3 +256,7 @@ Only the GM polls; the selected Broadcast observer responds with a categorical r
 ## v0.7.3-beta.3 — Observer Party Aftermath
 
 In Broadcast and Tabletop presentation settings, **Automatically close Party Aftermath** defaults on. With presentation enabled, the designated observer closes the PF2e Party sheet when Monk's Encounter Aftermath is active and that sheet displays the Aftermath/Activities tab. Native and legacy application registries are checked, including delayed tab activation. Other party tabs, actor sheets, the GM and ordinary players are unaffected. The Monk's module's settings and chat cards are unchanged. Maintenance mode permits opening the tab intentionally. Live verification on Foundry v14 is required.
+
+## v0.7.3-beta.4 — Observer chat follow
+
+In Stream Director > Broadcast, **Keep observer chat at the bottom** defaults on and applies in both observer modes whenever chat is visible, independently of camera, layout and presentation settings. New or updated messages request an immediate scroll; an observer-only half-second watchdog corrects missed scrolls and delayed chat card resizing. The normal Foundry visibility rules remain unchanged. Disable the setting or enter maintenance mode to browse chat history without being returned to the bottom. Live Foundry/OBS validation is required.

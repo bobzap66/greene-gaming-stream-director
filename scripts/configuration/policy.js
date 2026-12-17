@@ -5,7 +5,7 @@ export const portableKeys=Object.freeze([
  "observerMode","groupDistance","padding","minZoom","maxZoom","transition","frameMargin","wideMargin","followZoom",
  "combatStyle","actionAware","actionHold","actionLimit","cinematicPadding","bookmarkHold","bookmarkIndefinite",
  "layoutEnabled","artEnabled","chatEnabled","combatEnabled","chatScale","regions",
- "presentationEnabled","presentationChat","presentationCombat",...suffixes.map(s=>"presentation"+s),
+ "observerChatAutoScroll","presentationEnabled","presentationChat","presentationCombat",...suffixes.map(s=>"presentation"+s),
  "tabletopGridInches","tabletopRememberPosition","tabletopSnapMovement","tabletopLayoutEnabled","tabletopArtEnabled","tabletopChatEnabled","tabletopCombatEnabled","tabletopChatScale","tabletopRegions",
  "tabletopPresentationEnabled","tabletopShowChat","tabletopShowCombat",...suffixes.map(s=>"tabletopPresentation"+s)
 ]);
