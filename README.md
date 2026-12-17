@@ -39,7 +39,7 @@ All shortcuts below are defaults and can be customized in Foundry's Configure Co
 | `Alt+Shift+C` | Open tabletop ruler calibration on the designated observer (Tabletop mode, camera enabled). |
 | `Alt+Shift+U` | Toggle maintenance mode: temporarily restore the normal Foundry interface and sidebar, then press again to restore broadcast presentation and layout. |
 
-The maintenance shortcut works on the designated observer when presentation or layout is enabled. Camera direction continues running, world settings are unchanged, and refreshing the observer exits maintenance mode. Use it to access Game Settings without asking the GM to disable broadcast presentation.
+The maintenance shortcut works on the designated observer when presentation, layout or chat follow is enabled. Camera direction continues running, world settings are unchanged, and refreshing the observer exits maintenance mode. Use it to access Game Settings without asking the GM to disable broadcast presentation.
 
 **Hotbar alternative:** Click **Create director hotbar macro** in the GM Director panel, then drag **Open Stream Director** from the Macros directory to your preferred hotbar slot.
 
@@ -251,3 +251,7 @@ In Stream Director → Broadcast settings, **Monitor broadcast observer audio** 
 **Attempt OBS observer audio unlock (experimental)** is separate and off by default. On the first monitoring request in an OBS embedded browser it tries a single synthetic document pointerdown event while Foundry reports locked audio; if the runtime refuses this, the GM warning remains. It is not a browser autoplay bypass. Use OBS → Interact and click the Foundry page if necessary. Reload the observer for another attempt. If the observer stays locked, the status identifies whether the attempt was dispatched, failed, or the OBS embedded browser was not detected. A normal Chrome observer is monitored but does not receive the synthetic gesture.
 
 Only the GM polls; the selected Broadcast observer responds with a categorical readiness state, with no track names or audio data. Socket telemetry is advisory, not authenticated or suitable for authorization. **Foundry audio ready does not prove audio reaches OBS, recording tracks, or the stream.** Check the actual mixer. OBS input-level monitoring is not included in this build. Foundry v14/Forge and OBS live validation is required.
+
+## v0.7.3-beta.5 — Observer chat follow
+
+In Stream Director > Broadcast, **Keep observer chat at the bottom** defaults on and applies in both observer modes whenever chat is visible, independently of camera, layout and presentation settings. New or updated messages request an immediate scroll; an observer-only half-second watchdog corrects missed scrolls and delayed chat card resizing. Native chat visibility remains unchanged. Disable the setting or enter maintenance mode to browse chat history. Live Foundry/OBS validation is required. This build does not include automatic Party Aftermath dismissal; disable Monk’s client-specific open-after-combat preference on the OBS browser instead.

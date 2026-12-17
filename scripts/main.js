@@ -11,6 +11,7 @@ import {safeTarget,chooseExploration,sceneCombatTargets} from "./camera/director
 import {registerTabletop,tabletopMode} from "./tabletop/runtime.js";
 import {registerTabletopCombatAwareness} from "./tabletop/combat-awareness.js";
 import {registerMaintenance} from "./presentation/maintenance.js";
+import {registerObserverChatScroll} from "./presentation/chat-scroll.js";
 import {registerPresentation} from "./presentation/runtime.js";
 import {registerGMDirector} from "./gm/panel.js";
 import {effectiveCommand,manualTarget,transitionDuration} from "./camera/manual.js";
@@ -26,7 +27,7 @@ const explorationCache=createExplorationCache();
 let wideKey=null;
 let heartbeat=null;
 let timer,flight=null,last=null,mode=null,partyId=null,sceneId=null,discardedCommand=null;
-Hooks.once("init",()=>{registerSettings();registerEditor();registerLayout();registerGMDirector();registerIntegration();registerProduction();registerObserverAudio();registerSharing();registerPresentation();registerMaintenance();registerTabletop();registerTabletopCombatAwareness();});
+Hooks.once("init",()=>{registerSettings();registerEditor();registerLayout();registerGMDirector();registerIntegration();registerProduction();registerObserverAudio();registerSharing();registerPresentation();registerObserverChatScroll();registerMaintenance();registerTabletop();registerTabletopCombatAwareness();});
 const enabled=()=>game.ready&&isObserver()&&setting("enabled")&&!tabletopMode();
 const visible=t=>t&&t.actor&&t.isVisible&&!t.document.hidden;
 const combatTargets=()=>sceneCombatTargets(game.combat,canvas.scene?.id,id=>canvas.tokens.get(id),visible);

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.3-beta.5
+
+- Keep the designated observer’s visible chat at the bottom using the Foundry v14 chat API, with a half-second watchdog for missed scrolls and delayed card resizing. Default on in both modes; maintenance suspends it. Live validation pending. Does not include the experimental Aftermath dismissal from beta.3/4.
+
 ## 0.7.3-beta.2
 
 - Use Foundry v14’s observed pointerdown first-gesture event instead of the outdated documented mousemove listener.
