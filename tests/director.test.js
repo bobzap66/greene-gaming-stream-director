@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {chooseExploration,safeTarget,sceneCombatTargets} from "../scripts/camera/director.js";
+import {chooseExploration,safeTarget,sceneCombatTargets,respectMapBorders} from "../scripts/camera/director.js";
 const p=(id,x,y)=>({id,x,y,width:100,height:100});
 test("party token alone or explicitly selected",()=>{
  const party=p("party",900,900),members=[p("a",0,0),p("b",100,0)];
@@ -67,4 +67,45 @@ test("Follow zoom honors maximum zoom and token fit",()=>{
  const pts=[{x:0,y:0,width:400,height:400}];
  assert.equal(safeTarget(pts,rect,center,current,{margin:0,maxScale:2,force:true,zoomFactor:1.5}).scale,1);
  assert.equal(safeTarget([{x:0,y:0,width:50,height:50}],rect,center,current,{maxScale:1.5,force:true,zoomFactor:1.5}).scale,1.5);
+});
+
+test("Auto map edges prefer visible map on every side, without changing zoom",()=>{
+ const bounds={x:100,y:200,width:3000,height:2400},rect={x:70,y:130,width:800,height:600},center={x:650,y:430};
+ for(const token of [p("left",150,1300),p("right",3050,1300),p("top",1500,250),p("bottom",1500,2550)]){
+  const target=safeTarget([token],rect,center,{x:0,y:0,scale:1},{force:true,maxScale:1});
+  const result=respectMapBorders(target,[token],rect,center,bounds);
+  assert.equal(result.scale,target.scale);
+  const viewLeft=result.x+(rect.x-center.x)/result.scale,viewTop=result.y+(rect.y-center.y)/result.scale;
+  assert.ok(viewLeft>=bounds.x-rect.width*.05-1e-8);
+  assert.ok(viewLeft+rect.width<=bounds.x+bounds.width+rect.width*.05+1e-8);
+  assert.ok(viewTop>=bounds.y-rect.height*.05-1e-8);
+  assert.ok(viewTop+rect.height<=bounds.y+bounds.height+rect.height*.05+1e-8);
+  assert.ok(token.x-50>=viewLeft-1e-8&&token.x+50<=viewLeft+rect.width+1e-8);
+  assert.ok(token.y-50>=viewTop-1e-8&&token.y+50<=viewTop+rect.height+1e-8);
+  assert.equal(respectMapBorders(result,[token],rect,center,bounds),result);
+ }
+});
+test("Auto map edges preserve actors beyond playable border and center undersized maps",()=>{
+ const bounds={x:100,y:200,width:300,height:200},rect={x:0,y:0,width:800,height:600},center={x:400,y:300};
+ const target={x:100,y:100,scale:1},token=p("middle",250,300);
+ assert.deepEqual(respectMapBorders(target,[token],rect,center,bounds),{x:250,y:300,scale:1});
+ const outside=p("out",-500,300);
+ const result=respectMapBorders({x:-500,y:300,scale:1},[outside],rect,center,bounds);
+ assert.equal(result.x,-150);
+ assert.equal(result.scale,1);
+ assert.equal(respectMapBorders(target,[token],rect,center,null),target);
+});
+test("Auto map edges leave centered interior shots untouched and preserve full multi-target fit",()=>{
+ const bounds={x:0,y:0,width:2000,height:1600},rect={x:50,y:70,width:800,height:500},center={x:500,y:350};
+ const points=[p("a",600,600),p("b",1000,800)];
+ const target=safeTarget(points,rect,center,{x:0,y:0,scale:1},{force:true,maxScale:1});
+ assert.equal(respectMapBorders(target,points,rect,center,bounds),target);
+ const edge=[p("a",50,50),p("b",550,350)];
+ const fit=safeTarget(edge,rect,center,{x:0,y:0,scale:1},{force:true,maxScale:1});
+ const capped=respectMapBorders(fit,edge,rect,center,bounds);
+ for(const t of edge){
+  const x=center.x+(t.x-capped.x)*capped.scale,y=center.y+(t.y-capped.y)*capped.scale;
+  assert.ok(x-t.width*capped.scale/2>=rect.x-1e-8&&x+t.width*capped.scale/2<=rect.x+rect.width+1e-8);
+  assert.ok(y-t.height*capped.scale/2>=rect.y-1e-8&&y+t.height*capped.scale/2<=rect.y+rect.height+1e-8);
+ }
 });
