@@ -7,7 +7,7 @@ import {ID,registerSettings,refreshObserverChoices,setting,isObserver} from "./s
 import {registerEditor} from "./layout/editor.js";
 import {registerLayout,region} from "./layout/runtime.js";
 import {pixels} from "./layout/geometry.js";
-import {safeTarget,chooseExploration,sceneCombatTargets} from "./camera/director.js";
+import {safeTarget,chooseExploration,sceneCombatTargets,respectMapBorders} from "./camera/director.js";
 import {registerTabletop,tabletopMode} from "./tabletop/runtime.js";
 import {registerTabletopCombatAwareness} from "./tabletop/combat-awareness.js";
 import {registerMaintenance} from "./presentation/maintenance.js";
@@ -99,7 +99,7 @@ async function update(){
   });
   if(exploredRect)exploredRect=unionVisible(exploredRect,[...individuals,...parties]);
  }
- const target=command.mode==="auto"?autoFrame():manualTarget(command,{rect,center,current,sceneRect:canvas.dimensions.sceneRect,exploredRect,tokenVision,wideMargin:setting("wideMargin")/100,autoFrame,token:canvas.tokens.get(command.tokenId),visible,maxScale:options.maxScale,frame:t=>safeTarget([point(t)],rect,center,current,{...options,zoomFactor:setting('followZoom')/100})});
+ const target=command.mode==="auto"?respectMapBorders(autoFrame(),points,rect,center,canvas.dimensions.sceneRect):manualTarget(command,{rect,center,current,sceneRect:canvas.dimensions.sceneRect,exploredRect,tokenVision,wideMargin:setting("wideMargin")/100,autoFrame,token:canvas.tokens.get(command.tokenId),visible,maxScale:options.maxScale,frame:t=>safeTarget([point(t)],rect,center,current,{...options,zoomFactor:setting('followZoom')/100})});
 
  if(!target)return;
  if(Math.hypot(target.x-current.x,target.y-current.y)*current.scale<2&&Math.abs(target.scale-current.scale)<.005){last={...target,key};return;}

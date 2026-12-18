@@ -8,7 +8,7 @@ permissions:
   contents: write
 jobs:
   release:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/observer-chat-follow' || startsWith(github.ref, 'refs/tags/v')
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/auto-map-borders' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
