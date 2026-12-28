@@ -43,11 +43,15 @@ The maintenance shortcut works on the designated observer when presentation, lay
 
 **Hotbar alternative:** Click **Create director hotbar macro** in the GM Director panel, then drag **Open Stream Director** from the Macros directory to your preferred hotbar slot.
 
-## v0.7.4-beta.1 — Tabletop turn condition reminders
+## v0.7.4-beta.1 — Tabletop condition reminders and map rotation
 
 With tabletop initiative panels enabled, the designated observer displays the current combatant's active, identified native PF2e/SF2e conditions. Open **Tabletop presentation** to turn reminders off, select **Reminders only**, **Compact** (default), or **Detailed**, and select PC-only or publicly visible NPC conditions (default). Start/end labels flag turn timing; multiple persistent damage types display individually, with prepared damage formulas where available. Detailed mode adds short reminders, not a rules compendium. Conditions update as the system changes them; this module never rolls, applies damage, changes conditions or advances turns.
 
 PC actors require player ownership and spectator Observer access. NPC conditions are suppressed unless the identified token is currently visible and the game system's secret-condition setting explicitly permits them. Unidentified/inactive conditions, other effect items, private NPC names and hidden combatants never contribute reminders; custom recovery DCs are not displayed. Unknown systems or unavailable condition data keep the normal initiative panel. The map scale/position and Broadcast mode are unchanged. Live testing on the horizontal TV in both PF2e and SF2e is required before stable release.
+
+**Experimental tabletop rotation:** Open the GM Director and use the Tabletop rotation controls (90° counterclockwise, Reset, 90° clockwise). The angle is saved on the current scene and applied only to the designated tabletop observer. Physical Scale and Free Scale retain the current center and scale; Fit Scene swaps the screen axes for 90°/270° and calculates the best whole-map fit. The GM viewport rectangle reflects the rotated footprint and points toward the physical TV's top edge. It waits for matching applied orientation; stale viewport commands from another orientation are rejected. No scene geometry, artwork, wall, token or lighting documents are modified, and HTML turn panels retain their independent orientation.
+
+Remove miniatures before rotating. This is an experimental Foundry v14 client-side stage transform, not a scene edit or a guarantee that every third-party grid, fog or shader module supports rotation. Before using the rotated view, verify the grid, visible tokens, lights, walls and obscured areas on the actual observer. Reset to 0° if any element is misaligned or hidden information appears; avoid simultaneous camera modules. A scene's saved angle is restored on revisit; switching out of Tabletop restores the module-owned original orientation.
 
 ## v0.6.0.1 — OBS production polish
 

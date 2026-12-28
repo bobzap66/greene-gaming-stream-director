@@ -4,6 +4,7 @@
 
 - Optional current-turn condition reminders on the existing tabletop initiative panels (default on when initiative display is enabled). Compact, reminders-only and detailed modes; PC-only, public NPC and disabled visibility.
 - Read-only PF2e/SF2e native condition data including persistent damage formulas/types and start/end markers. Respect hidden combatants, observer permissions, and the system secret-condition setting. Live tabletop readability and system validation pending.
+- Experimental GM-controlled tabletop-only 0°/90°/180°/270° map orientation saved per scene. Physical/Free Scale retain center and zoom, Fit Scene uses rotated axes, and the draggable GM viewport follows applied orientation. No scene geometry edits. Verify native grid, fog, lighting and third-party shaders on the actual TV; reset to zero if any display issue appears.
 
 ## 0.7.3-beta.5
 

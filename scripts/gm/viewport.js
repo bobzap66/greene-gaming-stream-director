@@ -1,18 +1,21 @@
 import {ID,setting,isObserver} from "../settings.js";
 import {snapDelta,viewportBounds,viewportSnapshotDecision} from "../tabletop/display-policy.js";
-import {appliedTabletopCommand} from "../tabletop/runtime.js";
+import {appliedTabletopCommand,appliedTabletopRotation} from "../tabletop/runtime.js";
 import {tabletopDisplayMode} from "../tabletop/policy.js";
+import {tabletopRotation,tabletopTopArrow} from "../tabletop/rotation.js";
 const channel="module."+ID;
 let overlay=null,handle=null,view=null,drag=null,pending=null,enabled=false,sendMove=null,requestId=null,lastRequest=-Infinity,requestTimer=null,retryTimer=null,deadline=null,lastSent=-Infinity;
 const tabletop=()=>game.ready&&setting("enabled")&&setting("observerMode")==="tabletop";
 const gm=()=>tabletop()&&game.user?.isGM;
 const observer=()=>tabletop()&&isObserver();
 const fit=()=>tabletopDisplayMode(canvas.scene?.getFlag(ID,"tabletopDisplayMode"))==="fit";
+const requestedRotation=()=>tabletopRotation(canvas.scene?.getFlag(ID,"tabletopRotation"));
 function snapshot(){
  if(!observer()||!canvas.ready)return null;
  const p=canvas.stage.pivot,scale=canvas.stage.scale.x,b=(canvas.app.canvas??canvas.app.view)?.getBoundingClientRect();
- if(!b)return null;
- const result={sceneId:canvas.scene.id,userId:game.user.id,x:p.x,y:p.y,scale,width:b.width,height:b.height,appliedAt:appliedTabletopCommand(canvas.scene.id)};
+ const rotation=appliedTabletopRotation(canvas.scene.id);
+ if(!b||rotation===null||rotation!==requestedRotation())return {sceneId:canvas.scene.id,userId:game.user.id,rotation:null,unavailable:true};
+ const result={sceneId:canvas.scene.id,userId:game.user.id,x:p.x,y:p.y,scale,width:b.width,height:b.height,rotation,appliedAt:appliedTabletopCommand(canvas.scene.id)};
  return viewportBounds(result)?result:null;
 }
 function respond(id){
@@ -32,7 +35,7 @@ function reset(){
  drag=null;clearPending();clearTimeout(requestTimer);requestTimer=null;requestId=null;view=null;overlay?.remove();overlay=handle=null;
 }
 function draw(){
- if(!enabled||!gm()||!canvas.ready||!game.users.get(setting("observerId"))?.active||view?.sceneId!==canvas.scene.id||view.userId!==setting("observerId")){reset();return;}
+ if(!enabled||!gm()||!canvas.ready||!game.users.get(setting("observerId"))?.active||view?.sceneId!==canvas.scene.id||view.userId!==setting("observerId")||(view.rotation??0)!==requestedRotation()){reset();return;}
  const bounds=viewportBounds(drag?{...view,...drag.end}:pending?{...view,...pending.end}:view);
  if(!bounds){reset();return;}
  const a=canvas.clientCoordinatesFromCanvas({x:bounds.x,y:bounds.y}),b=canvas.clientCoordinatesFromCanvas({x:bounds.x+bounds.w,y:bounds.y+bounds.h});
@@ -43,26 +46,26 @@ function draw(){
   overlay.append(handle);document.body.append(overlay);
   handle.addEventListener("pointerdown",startDrag);
  }
- handle.textContent=pending?"Waiting for tabletop…":fit()?"Tabletop display · Fit Scene":"Tabletop display";
+ handle.textContent=pending?"Waiting for tabletop…":"Tabletop display"+(fit()?" · Fit Scene":"")+" · "+(view.rotation??0)+"° · TV top "+tabletopTopArrow(view.rotation??0);
  handle.style.cursor=pending||fit()?"default":"move";
  overlay.style.borderColor=pending?"#e2b96b":"#63d9df";
  Object.assign(overlay.style,{left:a.x+"px",top:a.y+"px",width:Math.max(0,b.x-a.x)+"px",height:Math.max(0,b.y-a.y)+"px"});
 }
 function awaitMove(end,sceneId,userId){
- const expected={end,sceneId,userId,issuedAt:null};pending=expected;draw();
+ const expected={end,sceneId,userId,rotation:requestedRotation(),issuedAt:null};pending=expected;draw();
  const fail=message=>{if(pending!==expected)return;clearPending();ui.notifications.warn(message);draw();request();};
  deadline=setTimeout(()=>fail("Tabletop movement not confirmed. Check the observer before moving miniatures."),6000);
- Promise.resolve().then(()=>sendMove(end)).then(command=>{
+ Promise.resolve().then(()=>pending===expected&&requestedRotation()===expected.rotation?sendMove(end,expected.rotation):null).then(command=>{
   if(pending!==expected)return;
   if(!command||!Number.isFinite(command.issuedAt)||command.sceneId!==sceneId||command.observerId!==userId){fail("Tabletop movement was not sent.");return;}
   expected.issuedAt=command.issuedAt;request();retryTimer=setInterval(request,350);
  }).catch(e=>fail("Tabletop movement failed: "+e.message));
 }
 function startDrag(e){
- if(e.button!==0||!gm()||!view||drag||pending||fit())return;
+ if(e.button!==0||!gm()||!view||drag||pending||fit()||(view.rotation??0)!==requestedRotation())return;
  e.preventDefault();e.stopPropagation();
  const initial={x:view.x,y:view.y},start=canvas.canvasCoordinatesFromClient({x:e.clientX,y:e.clientY});
- const target=handle,sceneId=canvas.scene.id,userId=view.userId;
+ const target=handle,sceneId=canvas.scene.id,userId=view.userId,rotation=view.rotation??0;
  const own={end:initial};drag=own;
  target.setPointerCapture(e.pointerId);
  const move=ev=>{
@@ -77,7 +80,7 @@ function startDrag(e){
   let end=valid?own.end:null;
   if(valid)drag=null;
   target.removeEventListener("pointermove",move);target.removeEventListener("pointerup",finish);target.removeEventListener("pointercancel",finish);target.removeEventListener("lostpointercapture",finish);
-  if(ev.type==="pointerup"&&end&&gm()&&canvas.scene?.id===sceneId&&setting("observerId")===userId&&!fit()){
+  if(ev.type==="pointerup"&&end&&gm()&&canvas.scene?.id===sceneId&&setting("observerId")===userId&&!fit()&&requestedRotation()===rotation){
    if(setting("tabletopSnapMovement")&&canvas.scene.grid.type===1&&tabletopDisplayMode(canvas.scene.getFlag(ID,"tabletopDisplayMode"))==="physical")end=snapDelta(initial,end,canvas.grid.size)??end;
    if(end.x!==initial.x||end.y!==initial.y){awaitMove(end,sceneId,userId);return;}
   }
@@ -101,8 +104,9 @@ export function registerViewport(move){
     const now=performance.now();if(now-lastRequest<100)return;lastRequest=now;respond(msg.requestId);
    }
    if(msg.kind==="tabletop-view"&&gm()&&enabled){
-    const decision=viewportSnapshotDecision(msg.state,{sceneId:canvas.scene?.id,userId:setting("observerId"),requestId,replyId:msg.requestId,dragging:!!drag,pending});
-    if(decision==="accept"||decision==="settle"){clearPending();view=msg.state;draw();}
+    const decision=viewportSnapshotDecision(msg.state,{sceneId:canvas.scene?.id,userId:setting("observerId"),requestId,replyId:msg.requestId,dragging:!!drag,pending,expectedRotation:requestedRotation()});
+    if(decision==="unavailable"){const interrupted=!!(drag||pending);reset();if(interrupted)ui.notifications.warn("Tabletop rotation not confirmed; viewport movement canceled.");}
+    else if(decision==="accept"||decision==="settle"){clearPending();view=msg.state;draw();}
    }
    if(msg.kind==="tabletop-changed"&&gm()&&enabled&&msg.userId===setting("observerId")&&msg.sceneId===canvas.scene?.id)request();
   });
@@ -111,7 +115,7 @@ export function registerViewport(move){
    Hooks.on("canvasReady",()=>{reset();request();});
    Hooks.on("canvasTearDown",reset);
    Hooks.on("updateSetting",doc=>{if(doc.key===ID+".observerId"||doc.key===ID+".observerMode"||doc.key===ID+".enabled"){reset();request();}});
-   Hooks.on("updateScene",(scene,change)=>{if(scene.id===canvas.scene?.id&&foundry.utils.hasProperty(change,"flags."+ID+".tabletopDisplayMode")){reset();request();}});
+   Hooks.on("updateScene",(scene,change)=>{if(scene.id===canvas.scene?.id&&["tabletopDisplayMode","tabletopRotation"].some(key=>foundry.utils.hasProperty(change,"flags."+ID+"."+key)||Object.hasOwn(change,"flags."+ID+"."+key))){reset();request();}});
    Hooks.on("userConnected",()=>{if(view)draw();request();});
    window.addEventListener("resize",()=>{if(view)draw();});
   }
@@ -120,3 +124,4 @@ export function registerViewport(move){
   });
  });
 }
+
