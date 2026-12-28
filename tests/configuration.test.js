@@ -35,3 +35,10 @@ test("failed writes attempt rollback",async()=>{
 });
 
 test("Follow zoom is portable and bounded",()=>{assert.ok(portableKeys.includes("followZoom"));assert.deepEqual(validateSettings({followZoom:75},spec),{followZoom:75});assert.throws(()=>validateSettings({followZoom:151},spec));});
+
+
+test("tabletop condition presentation is portable without exporting NPC disclosure settings",()=>{
+ assert.ok(portableKeys.includes("tabletopConditionReminders"));
+ assert.ok(portableKeys.includes("tabletopConditionMode"));
+ assert.ok(!portableKeys.includes("tabletopConditionVisibility"));
+});

@@ -64,3 +64,12 @@ Known limitations: relies on native token visibility; enemies outside current vi
 - Drag toolbar, collapse and reload; verify position and collapsed state persist; resize window and verify access. Disable/enable toolbar without browser refresh.
 - Assign optional production shortcuts through Configure Controls; verify confirmation, GM-only and inactive-campaign guards.
 - In local OBS setup verify status refreshes, incorrect password is diagnosed and unsaved mapping choices survive polling.
+
+
+## v0.7.4-beta.1 tabletop condition reminders (off-stream)
+
+- In PF2e and SF2e, enable tabletop turn indicators and use default Compact mode. Start combat; apply frightened, slowed, sickened and two persistent damage types to the current PC. Confirm native icons and values, START/END labels, independent damage types, and no change to calibrated grid or map center.
+- During the same turn, increment/decrement/remove conditions through the normal system UI; confirm live refresh. Advance/reorder turns and end combat; verify no stale previous-turn conditions or on-deck information. Test a critical persistent damage roll and compare the displayed formula with the system's prepared condition.
+- Verify Reminders only (timing conditions only), Compact and Detailed modes; switch PC-only, public NPC and Disabled settings. NPC public visibility requires a visible, identified token and a readable system secret-condition setting set to false. Toggle that system setting during combat, hide the token/combatant, suppress its name, and test an observer with no PC permission. Confirm no hidden/unidentified NPC information or custom recovery DCs.
+- Check all four edges, opposite sides, single side, longest labels and many conditions at the actual tabletop resolution; verify wrapping, orientation, readability and corner clearance. Verify maintenance, scene changes, reload and normal observer/GM/player/Broadcast isolation.
+- Confirm all changes are read-only: no condition decrement, recovery check, damage application, turn advancement, camera movement, or new network messages are triggered by the reminder panels.

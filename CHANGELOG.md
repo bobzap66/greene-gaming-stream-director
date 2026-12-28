@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.4-beta.1
+
+- Optional current-turn condition reminders on the existing tabletop initiative panels (default on when initiative display is enabled). Compact, reminders-only and detailed modes; PC-only, public NPC and disabled visibility.
+- Read-only PF2e/SF2e native condition data including persistent damage formulas/types and start/end markers. Respect hidden combatants, observer permissions, and the system secret-condition setting. Live tabletop readability and system validation pending.
+
 ## 0.7.3-beta.5
 
 - Keep the designated observer’s visible chat at the bottom using the Foundry v14 chat API, with a half-second watchdog for missed scrolls and delayed card resizing. Default on in both modes; maintenance suspends it. Live validation pending. Does not include the experimental Aftermath dismissal from beta.3/4.

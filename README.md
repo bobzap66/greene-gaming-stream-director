@@ -43,6 +43,12 @@ The maintenance shortcut works on the designated observer when presentation, lay
 
 **Hotbar alternative:** Click **Create director hotbar macro** in the GM Director panel, then drag **Open Stream Director** from the Macros directory to your preferred hotbar slot.
 
+## v0.7.4-beta.1 — Tabletop turn condition reminders
+
+With tabletop initiative panels enabled, the designated observer displays the current combatant's active, identified native PF2e/SF2e conditions. Open **Tabletop presentation** to turn reminders off, select **Reminders only**, **Compact** (default), or **Detailed**, and select PC-only or publicly visible NPC conditions (default). Start/end labels flag turn timing; multiple persistent damage types display individually, with prepared damage formulas where available. Detailed mode adds short reminders, not a rules compendium. Conditions update as the system changes them; this module never rolls, applies damage, changes conditions or advances turns.
+
+PC actors require player ownership and spectator Observer access. NPC conditions are suppressed unless the identified token is currently visible and the game system's secret-condition setting explicitly permits them. Unidentified/inactive conditions, other effect items, private NPC names and hidden combatants never contribute reminders; custom recovery DCs are not displayed. Unknown systems or unavailable condition data keep the normal initiative panel. The map scale/position and Broadcast mode are unchanged. Live testing on the horizontal TV in both PF2e and SF2e is required before stable release.
+
 ## v0.6.0.1 — OBS production polish
 
 Optional Standby (Starting Soon without music/countdown) and Technical Difficulties mappings are available in the updated local Reactive Portraits controller. Only mapped roles appear in the GM toolbar; last known mappings remain visible but disabled during disconnection. Gameplay transitions from either pre-game scene, Break, Technical Difficulties or Ending retain microphone-safety confirmation. Combat warnings cover Standby and Technical Difficulties too, and remain visible while collapsed. Drag the toolbar header to move it; position and collapsed state are stored per GM/world in the browser. Configure optional unassigned OBS scene shortcuts through Foundry Configure Controls. No automation or stream/record controls added. Chrome bridge v1.2.0 remains compatible.
