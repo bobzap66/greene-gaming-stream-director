@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.4-beta.3
+
+- Opt-in GM-only immediate 10-minute OBS break shortcut for Stream Deck or keyboard. Preserves the standard break duration chooser, gameplay and ending confirmations; repeated presses cannot reset an active break. Live OBS/Foundry validation pending.
+
 ## 0.7.4-beta.2
 
 - Combined tabletop beta with the Auto camera map-border correction. No tabletop reminders or rotation should activate in Broadcast mode. Live Broadcast and physical tabletop validation pending.
