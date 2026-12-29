@@ -43,6 +43,10 @@ The maintenance shortcut works on the designated observer when presentation, lay
 
 **Hotbar alternative:** Click **Create director hotbar macro** in the GM Director panel, then drag **Open Stream Director** from the Macros directory to your preferred hotbar slot.
 
+## v0.7.4-beta.2 — Combined Broadcast and Tabletop playtest
+
+Includes the v0.7.3-beta.6 Auto camera map-border change and the v0.7.4-beta.1 tabletop changes described below. See [Broadcast smoke test and tabletop checks](docs/testing.md) before going live. The combined build remains experimental.
+
 ## v0.7.4-beta.1 — Tabletop condition reminders and map rotation
 
 With tabletop initiative panels enabled, the designated observer displays the current combatant's active, identified native PF2e/SF2e conditions. Open **Tabletop presentation** to turn reminders off, select **Reminders only**, **Compact** (default), or **Detailed**, and select PC-only or publicly visible NPC conditions (default). Start/end labels flag turn timing; multiple persistent damage types display individually, with prepared damage formulas where available. Detailed mode adds short reminders, not a rules compendium. Conditions update as the system changes them; this module never rolls, applies damage, changes conditions or advances turns.
@@ -265,3 +269,7 @@ Only the GM polls; the selected Broadcast observer responds with a categorical r
 ## v0.7.3-beta.5 — Observer chat follow
 
 In Stream Director > Broadcast, **Keep observer chat at the bottom** defaults on and applies in both observer modes whenever chat is visible, independently of camera, layout and presentation settings. New or updated messages request an immediate scroll; an observer-only half-second watchdog corrects missed scrolls and delayed chat card resizing. Native chat visibility remains unchanged. Disable the setting or enter maintenance mode to browse chat history. Live Foundry/OBS validation is required. This build does not include automatic Party Aftermath dismissal; disable Monk’s client-specific open-after-combat preference on the OBS browser instead.
+
+## v0.7.3-beta.6 — Auto camera map edges
+
+Broadcast Auto (exploration and combat) prefers to keep the camera safe region on the playable map, permitting a small 5% edge allowance and preserving the chosen zoom. Characters can appear off-center near edges; if the map is too small or tokens are outside it, some empty space may remain. Keeping visible targets inside the safe region takes precedence. Manual camera modes and physical Tabletop mode are unchanged. Live OBS validation is pending.

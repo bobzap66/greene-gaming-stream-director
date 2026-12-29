@@ -82,3 +82,11 @@ Known limitations: relies on native token visibility; enemies outside current vi
 - Enable GM viewport. Its footprint swaps axes at 90°/270°, its TV-top indicator points in the correct unrotated world direction, and it redraws only after the correct observer orientation is applied. In Physical/Free Scale, drag using GM world coordinates and verify one-square snapping at calibrated scale. Try changing rotation during a pending drag: stale geometry and rotation-scoped focus commands must not settle or move the display.
 - Verify GM/ordinary player and Broadcast maps stay unrotated; condition reminders, four-sided turn indicators, HUD and shared artwork remain oriented independently of the map. Revisit the rotated scene and reload the observer: the saved angle returns. Visit an unrotated scene or switch to Broadcast/disable the module: the module-owned angle clears.
 - Only the per-scene Stream Director flag and existing deliberate local position settings may change. Test reset before putting miniatures back on the TV.
+
+## v0.7.4-beta.2 combined beta — Broadcast smoke test before going live
+
+- In the streaming world, confirm Observer mode is Broadcast. Reload the GM and OBS observer after updating. No tabletop corner/edge initiative panels, condition reminders, scene rotation, physical scale lock, or tabletop-only rotation controls should appear.
+- Test Auto exploration and a short combat: move visible tokens near each map edge and check that Auto retains token visibility and avoids excess empty border space where possible. Test Follow Token and a saved bookmark to confirm manual framing is unchanged.
+- Advance a combatant with conditions, including a publicly visible NPC; verify the normal Broadcast tracker and Reactive Portraits behave as before and no tabletop condition UI appears. Check hidden tokens stay hidden.
+- Check observer chat follow, Foundry audio readiness and OBS mixer output, GM OBS scene controls, and one deliberate scene transition before starting the stream. Do not test the experimental tabletop rotation during a live broadcast.
+- If Broadcast is impaired, stop testing and reinstall the prior known-good pinned beta manifest. Test physical rotation and conditions separately on the TV before declaring the tabletop functionality validated.
