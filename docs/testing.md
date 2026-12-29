@@ -64,3 +64,29 @@ Known limitations: relies on native token visibility; enemies outside current vi
 - Drag toolbar, collapse and reload; verify position and collapsed state persist; resize window and verify access. Disable/enable toolbar without browser refresh.
 - Assign optional production shortcuts through Configure Controls; verify confirmation, GM-only and inactive-campaign guards.
 - In local OBS setup verify status refreshes, incorrect password is diagnosed and unsaved mapping choices survive polling.
+
+
+## v0.7.4-beta.1 tabletop condition reminders (off-stream)
+
+- In PF2e and SF2e, enable tabletop turn indicators and use default Compact mode. Start combat; apply frightened, slowed, sickened and two persistent damage types to the current PC. Confirm native icons and values, START/END labels, independent damage types, and no change to calibrated grid or map center.
+- During the same turn, increment/decrement/remove conditions through the normal system UI; confirm live refresh. Advance/reorder turns and end combat; verify no stale previous-turn conditions or on-deck information. Test a critical persistent damage roll and compare the displayed formula with the system's prepared condition.
+- Verify Reminders only (timing conditions only), Compact and Detailed modes; switch PC-only, public NPC and Disabled settings. NPC public visibility requires a visible, identified token and a readable system secret-condition setting set to false. Toggle that system setting during combat, hide the token/combatant, suppress its name, and test an observer with no PC permission. Confirm no hidden/unidentified NPC information or custom recovery DCs.
+- Check all four edges, opposite sides, single side, longest labels and many conditions at the actual tabletop resolution; verify wrapping, orientation, readability and corner clearance. Verify maintenance, scene changes, reload and normal observer/GM/player/Broadcast isolation.
+- Confirm all changes are read-only: no condition decrement, recovery check, damage application, turn advancement, camera movement, or new network messages are triggered by the reminder panels.
+
+## v0.7.4-beta.1 tabletop rotation (off-stream, empty tabletop)
+
+- With a tall portrait scene and a wide observer, choose Fit Scene, rotate clockwise to 90° and again to 180°; reset and rotate counterclockwise to 270°. Verify the full map fits the available axes at each orientation without clipping. At 0° the existing fit is unchanged.
+- In Physical Scale, mark a fixed point at the observer center and measure grid squares with a physical ruler before and after 90°/180°/270°; the center and physical grid size must not change. In Free Scale check zoom remains identical during rotation.
+- Verify Foundry's native grid and any baked map grid line up, and templates, tokens, tiles, doors, walls, lights, animations, darkness and fog of war remain aligned. Confirm unrevealed areas and hidden actors are not exposed. If anything is wrong, reset to 0° and do not use rotation until investigated. Test both PF2e and SF2e as applicable and avoid other camera controllers.
+- Enable GM viewport. Its footprint swaps axes at 90°/270°, its TV-top indicator points in the correct unrotated world direction, and it redraws only after the correct observer orientation is applied. In Physical/Free Scale, drag using GM world coordinates and verify one-square snapping at calibrated scale. Try changing rotation during a pending drag: stale geometry and rotation-scoped focus commands must not settle or move the display.
+- Verify GM/ordinary player and Broadcast maps stay unrotated; condition reminders, four-sided turn indicators, HUD and shared artwork remain oriented independently of the map. Revisit the rotated scene and reload the observer: the saved angle returns. Visit an unrotated scene or switch to Broadcast/disable the module: the module-owned angle clears.
+- Only the per-scene Stream Director flag and existing deliberate local position settings may change. Test reset before putting miniatures back on the TV.
+
+## v0.7.4-beta.2 combined beta — Broadcast smoke test before going live
+
+- In the streaming world, confirm Observer mode is Broadcast. Reload the GM and OBS observer after updating. No tabletop corner/edge initiative panels, condition reminders, scene rotation, physical scale lock, or tabletop-only rotation controls should appear.
+- Test Auto exploration and a short combat: move visible tokens near each map edge and check that Auto retains token visibility and avoids excess empty border space where possible. Test Follow Token and a saved bookmark to confirm manual framing is unchanged.
+- Advance a combatant with conditions, including a publicly visible NPC; verify the normal Broadcast tracker and Reactive Portraits behave as before and no tabletop condition UI appears. Check hidden tokens stay hidden.
+- Check observer chat follow, Foundry audio readiness and OBS mixer output, GM OBS scene controls, and one deliberate scene transition before starting the stream. Do not test the experimental tabletop rotation during a live broadcast.
+- If Broadcast is impaired, stop testing and reinstall the prior known-good pinned beta manifest. Test physical rotation and conditions separately on the TV before declaring the tabletop functionality validated.

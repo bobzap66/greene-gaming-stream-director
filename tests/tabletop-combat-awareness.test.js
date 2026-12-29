@@ -53,3 +53,23 @@ test("four edge panels face outward and use the available long axis",()=>{
  assert.deepEqual(initiativeEdges("four").map(e=>edgePlacement(e).angle),[0,180,90,-90]);
  assert.deepEqual(initiativeEdges("four").map(e=>edgePlacement(e).axis),["vw","vw","vh","vh"]);
 });
+
+
+test("condition provider sees only the identified current combatant and its visible token",()=>{
+ const a=turn("a","Fighter"),b=turn("b","Ogre"),f=fixture([a,b]);
+ const seen=[],conditionsFor=(c,t)=>{seen.push([c.id,t?.id]);return [{label:c.name+" condition"}];};
+ assert.deepEqual(combatAwareness({...f,conditionsFor}).conditions,[{label:"Fighter condition"}]);
+ assert.deepEqual(seen,[["a","a"]]);
+ assert.deepEqual(combatAwareness({...fixture([a,b],1),conditionsFor}).conditions,[{label:"Ogre condition"}]);
+ assert.deepEqual(seen,[["a","a"],["b","b"]]);
+ for(const context of [fixture([a,{...b,hidden:true}],1),fixture([a,b],1,{},[token("a"),token("b",{isVisible:false})]),{...f,canReadName:()=>false}]){
+  assert.deepEqual(combatAwareness({...context,conditionsFor}).conditions,[]);
+ }
+ assert.equal(seen.length,2);
+});
+test("tokenless condition provider uses only an authorized current PC",()=>{
+ const a=turn("a","PC",{tokenId:null,actor:{type:"character",testUserPermission:()=>true}});
+ const b=turn("b","Fighter");
+ assert.deepEqual(combatAwareness({...fixture([a,b]),conditionsFor:(c,t)=>{assert.equal(c.id,"a");assert.equal(t,null);return ["reminder"];}}).conditions,["reminder"]);
+ assert.deepEqual(combatAwareness({...fixture([{...a,actor:{type:"character",testUserPermission:()=>false}},b]),conditionsFor:()=>{throw Error("private");}}).conditions,[]);
+});

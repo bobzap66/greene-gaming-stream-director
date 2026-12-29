@@ -1,3 +1,4 @@
+import {orientedDimensions} from "./rotation.js";
 export function physicalScale(pixelsPerInch,gridInches,gridPixels){
  if(![pixelsPerInch,gridInches,gridPixels].every(v=>Number.isFinite(v)&&v>0))return null;
  return pixelsPerInch*gridInches/gridPixels;
@@ -16,13 +17,15 @@ export function displaySignature({width,height,dpr}){return [width,height,dpr].j
 export function tabletopDisplayMode(value){
  return ["physical","fit","free"].includes(value)?value:"physical";
 }
-export function fitSceneTarget(sceneRect,width,height){
+export function fitSceneTarget(sceneRect,width,height,rotation=0){
  if(!sceneRect||![sceneRect.x,sceneRect.y,sceneRect.width,sceneRect.height,width,height].every(Number.isFinite)||Math.min(sceneRect.width,sceneRect.height,width,height)<=0)return null;
- return {x:sceneRect.x+sceneRect.width/2,y:sceneRect.y+sceneRect.height/2,scale:Math.min(width/sceneRect.width,height/sceneRect.height)};
+ const available=orientedDimensions(width,height,rotation);if(!available)return null;
+ return {x:sceneRect.x+sceneRect.width/2,y:sceneRect.y+sceneRect.height/2,scale:Math.min(available.width/sceneRect.width,available.height/sceneRect.height)};
 }
 export function tabletopSceneTarget(command,context){
  const {displayMode,current,sceneRect,width,height,scale}=context;
- if(displayMode==="fit")return fitSceneTarget(sceneRect,width,height);
+ if(displayMode==="fit")return fitSceneTarget(sceneRect,width,height,context.rotation??0);
  const requested=displayMode==="free"&&["mirror","bookmark"].includes(command.mode)&&Number.isFinite(command.scale)&&command.scale>0?command.scale:displayMode==="free"?current.scale:scale;
  return tabletopTarget(command,{...context,scale:requested});
 }
+

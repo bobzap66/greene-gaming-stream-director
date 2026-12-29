@@ -7,7 +7,7 @@ export const portableKeys=Object.freeze([
  "layoutEnabled","artEnabled","chatEnabled","combatEnabled","chatScale","regions",
  "observerChatAutoScroll","presentationEnabled","presentationChat","presentationCombat",...suffixes.map(s=>"presentation"+s),
  "tabletopGridInches","tabletopRememberPosition","tabletopSnapMovement","tabletopLayoutEnabled","tabletopArtEnabled","tabletopChatEnabled","tabletopCombatEnabled","tabletopChatScale","tabletopRegions",
- "tabletopPresentationEnabled","tabletopShowChat","tabletopShowCombat",...suffixes.map(s=>"tabletopPresentation"+s)
+ "tabletopPresentationEnabled","tabletopShowChat","tabletopShowCombat","tabletopConditionReminders","tabletopConditionMode",...suffixes.map(s=>"tabletopPresentation"+s)
 ]);
 const permitted=new Set(portableKeys);
 const plain=v=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&(Object.getPrototypeOf(v)===Object.prototype||Object.getPrototypeOf(v)===null);

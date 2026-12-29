@@ -1,6 +1,7 @@
 import {renderAudioStatus} from "../audio/runtime.js";
 import {registerViewport,toggleViewport} from "./viewport.js";
 import {tabletopDisplayMode} from "../tabletop/policy.js";
+import {tabletopRotation,turnTabletopRotation} from "../tabletop/rotation.js";
 import {ID,setting} from "../settings.js";
 import {MODES,effectiveCommand,transitionDuration} from "../camera/manual.js";
 import {sceneBookmarks,putBookmark,removeBookmark,bookmarkCommand} from "../camera/bookmarks.js";
@@ -91,6 +92,19 @@ async function setTabletopScale(mode){
  if(tabletopDisplayMode(scene.getFlag(ID,"tabletopDisplayMode"))!==mode)await scene.setFlag(ID,"tabletopDisplayMode",mode);
  refreshPanel();
 }
+let rotationQueue=Promise.resolve();
+function rotateTabletop(direction){
+ if(!game.user?.isGM||!canvas.ready||!setting("enabled")||setting("observerMode")!=="tabletop")return;
+ const scene=canvas.scene;
+ const task=rotationQueue.catch(()=>{}).then(async()=>{
+  if(!game.user?.isGM||!canvas.ready||canvas.scene.id!==scene.id||!setting("enabled")||setting("observerMode")!=="tabletop")return;
+  cancelBookmark();stopMirror();stopPick();
+  const current=tabletopRotation(scene.getFlag(ID,"tabletopRotation")),next=direction===0?0:turnTabletopRotation(current,direction);
+  if(next!==current)await scene.setFlag(ID,"tabletopRotation",next);
+  refreshPanel();
+ });
+ rotationQueue=task;return task;
+}
 export async function selectMode(mode){
  if(!game.user?.isGM||!canvas.ready||!MODES.includes(mode))return;
  cancelBookmark();stopMirror();stopPick();
@@ -121,6 +135,13 @@ function refreshPanel(){
  if(follow){follow.parentElement.hidden=setting("observerMode")==="tabletop";follow.value=String(setting("followZoom"));root.querySelector("[data-follow-zoom-value]").textContent=follow.value+"%";}
  const scaleControl=root.querySelector("[data-tabletop-scale]");
  if(scaleControl){scaleControl.parentElement.hidden=setting("observerMode")!=="tabletop";scaleControl.disabled=!canvas.ready;scaleControl.value=tabletopDisplayMode(canvas.scene?.getFlag(ID,"tabletopDisplayMode"));}
+ const rotationControl=root.querySelector("[data-tabletop-rotation]");
+ if(rotationControl){
+  rotationControl.hidden=setting("observerMode")!=="tabletop";
+  const rotation=tabletopRotation(canvas.scene?.getFlag(ID,"tabletopRotation"));
+  rotationControl.querySelector("[data-tabletop-angle]").textContent=rotation+"°";
+  for(const button of rotationControl.querySelectorAll("button"))button.disabled=!canvas.ready||!setting("enabled")||(button.dataset.rotationDirection==="0"&&rotation===0);
+ }
  const current=root.querySelector("[data-mode]");
  if(current)current.textContent=(setting("observerMode")==="tabletop"?"Tabletop · ":"")+(command.mode==="bookmark"?"Bookmark: "+(bookmarksFor(canvas.scene).find(b=>b.id===command.bookmarkId)?.name??"Saved shot"):(labels[command.mode]??"Auto"));
  refreshBookmarks(root,command);
@@ -160,7 +181,7 @@ function refreshBookmarks(root,command){
  section.append(rows);
 }
 export function registerGMDirector(){
- registerViewport(async position=>{if(setting("observerMode")!=="tabletop")return;stopMirror();stopPick();return publish("focus",{...position,scale:view().scale,speed:"cut"});});
+ registerViewport(async (position,rotation)=>{if(setting("observerMode")!=="tabletop"||tabletopRotation(canvas.scene?.getFlag(ID,"tabletopRotation"))!==rotation)return;stopMirror();stopPick();return publish("focus",{...position,scale:view().scale,speed:"cut",tabletopRotation:rotation});});
  const {ApplicationV2}=foundry.applications.api;
  class DirectorPanel extends ApplicationV2{
   static DEFAULT_OPTIONS={id:"ggsd-director",window:{title:"Stream Director",resizable:true},position:{width:480,height:560}};
@@ -188,6 +209,14 @@ export function registerGMDirector(){
    const scaleSelect=document.createElement("select");scaleSelect.dataset.tabletopScale="";
    for(const [value,name] of [["physical","Physical Scale (calibrated)"],["fit","Fit Scene (entire map)"],["free","Free Scale (Mirror GM to set zoom)"]]){const option=document.createElement("option");option.value=value;option.textContent=name;scaleSelect.append(option);}
    scaleSelect.onchange=safeAction(()=>setTabletopScale(scaleSelect.value));scaleLabel.append(scaleSelect);result.append(scaleLabel);
+   const rotation=document.createElement("section");rotation.dataset.tabletopRotation="";
+   const rotationLabel=document.createElement("div");rotationLabel.textContent="Tabletop rotation (saved per scene) ";
+   const angle=document.createElement("strong");angle.dataset.tabletopAngle="";angle.textContent="0°";rotationLabel.append(angle);rotation.append(rotationLabel);
+   const rotations=document.createElement("div");Object.assign(rotations.style,{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:"5px"});
+   for(const [direction,text,title] of [[-90,"↶ 90°","Rotate tabletop counterclockwise"],[0,"Reset","Restore original orientation"],[90,"90° ↷","Rotate tabletop clockwise"]]){
+    const button=document.createElement("button");button.type="button";button.dataset.rotationDirection=String(direction);button.textContent=text;button.title=title;button.setAttribute("aria-label",title);button.onclick=safeAction(()=>rotateTabletop(direction));rotations.append(button);
+   }
+   const rotationHint=document.createElement("small");rotationHint.textContent="Experimental: remove miniatures before rotating. The GM map remains unchanged.";rotation.append(rotations,rotationHint);result.append(rotation);
    const label=document.createElement("label");label.textContent="Transition ";
    const select=document.createElement("select");
    for(const [value,name] of [["cut","Cut"],["smooth","Smooth"],["cinematic","Cinematic"]]){const opt=document.createElement("option");opt.value=value;opt.textContent=name;select.append(opt);}
@@ -222,3 +251,4 @@ export function registerGMDirector(){
   if(setting("cameraCommand")?.mode!=="auto"&&canvas.ready)safeAction(()=>publish("auto"))();
  });
 }
+
