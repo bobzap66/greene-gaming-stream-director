@@ -63,6 +63,7 @@ Known limitations: relies on native token visibility; enemies outside current vi
 - Verify combat warnings and gameplay confirmation from Standby and Technical Difficulties, including collapsed toolbar.
 - Drag toolbar, collapse and reload; verify position and collapsed state persist; resize window and verify access. Disable/enable toolbar without browser refresh.
 - Assign optional production shortcuts through Configure Controls; verify confirmation, GM-only and inactive-campaign guards.
+- Assign **OBS: Break (10 minutes, immediate)** to a free key. With the adjustable break timer enabled and a connected active campaign, press it in the focused GM window; verify the mapped Break scene and shared 10-minute countdown without a dialog. Press again and verify the countdown continues without resetting. Verify the normal Break button still prompts for duration and Gameplay/Ending still require confirmation. Disable the timer, disconnect the bridge, select another campaign or remove the Break mapping; the shortcut must not switch scenes.
 - In local OBS setup verify status refreshes, incorrect password is diagnosed and unsaved mapping choices survive polling.
 
 
