@@ -72,13 +72,14 @@ async function adjustBreak(action,minutes){
  if(t!==transport||!fresh()||status?.cue?.id!==cueId||!enabled())return;
  busy=true;draw();try{const v=await t.request({breakAction:action,minutes,expectedScene,cueId});if(t===transport&&enabled())accept(v);}catch(e){ui.notifications.warn("OBS: "+e.message);}finally{busy=false;await refresh();}
 }
-async function change(role){
+async function change(role,{quickBreak=false}={}){
  if(!enabled()||busy||choosing||!transport||!fresh()||!status.connected||!status.active||!status.mappings[role])return;
  const expectedScene=status.scene,scene=status.mappings[role],t=transport;
+ if(quickBreak&&(role!=="break"||!status.enabled||!expectedScene||expectedScene===scene||!setting("obsBreakEnabled")))return;
  const audioState=observerAudioState();
  const readiness=role==="gameplay"&&audioState!=="disabled"&&audioState!=="ready"?"\n\nWARNING: "+audioLabels[audioState]+". Check OBS audio before continuing.":"";
  let breakMinutes;
- if(role==="break"&&setting("obsBreakEnabled")){breakMinutes=await chooseBreak();if(breakMinutes===undefined)return;}
+ if(role==="break"&&setting("obsBreakEnabled")){breakMinutes=quickBreak?10:await chooseBreak();if(breakMinutes===undefined)return;}
  else if(role==="gameplay"&&protectedScene(status)){
   if(!confirm("Switch OBS from "+expectedScene+" to "+scene+"? Confirm players are ready and microphones are safe."+readiness))return;
  }else if(!confirm("Switch OBS to "+scene+"?"+readiness))return;
@@ -125,6 +126,11 @@ export function registerProduction(){
   transport=t;void refresh();return ()=>{if(transport===t){transport=null;status=null;lastSuccess=0;draw();}};
  }})});
  for(const [role,label] of Object.entries(roles))game.keybindings.register(ID,"obs-"+role,{name:"OBS: "+label,restricted:true,editable:[],onDown:()=>{if(!enabled()||!fresh()||!status.connected||!status.active||!status.mappings[role]||busy)return false;void change(role);return true;}});
+ // This opt-in shortcut starts a fixed-duration break without opening the normal duration dialog.
+ game.keybindings.register(ID,"obs-break-10",{name:"OBS: Break (10 minutes, immediate)",hint:"Starts a ten-minute timer and switches to the mapped Break scene without prompting. Requires the adjustable OBS break timer. Does not restart an active break.",restricted:true,editable:[],onDown:()=>{
+  if(!enabled()||!fresh()||!transport||busy||choosing||!status.enabled||!status.connected||!status.active||!status.scene||!status.mappings.break||status.scene===status.mappings.break||!setting("obsBreakEnabled"))return false;
+  void change("break",{quickBreak:true});return true;
+ }});
  Hooks.once("ready",sync);Hooks.on("updateSetting",d=>{if([ID+".obsProductionEnabled",ID+".obsProductionWarnings",ID+".obsExpectRecording"].includes(d?.key))sync();});
  for(const e of ["ggsdObserverAudioChanged","updateCombat","createCombat","deleteCombat","combatTurnChange"])Hooks.on(e,draw);
 }
