@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.3-beta.6
+
+- Auto camera favors playable map borders instead of centering tokens over empty space. Retains the chosen zoom, gives visible tokens priority and leaves up to a 5% edge allowance per axis when possible. Manual modes and tabletop are unchanged. Live validation pending.
+
 ## 0.7.3-beta.5
 
 - Keep the designated observer’s visible chat at the bottom using the Foundry v14 chat API, with a half-second watchdog for missed scrolls and delayed card resizing. Default on in both modes; maintenance suspends it. Live validation pending. Does not include the experimental Aftermath dismissal from beta.3/4.

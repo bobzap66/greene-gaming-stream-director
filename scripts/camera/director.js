@@ -26,6 +26,29 @@ export function safeTarget(points,rect,center,current,{margin=.2,padding=0,maxSc
  return {x:groupX+(center.x-cx)/scale,y:groupY+(center.y-cy)/scale,scale};
 }
 
+// Keep the automatic camera's safe rectangle over the playable map, allowing
+// a small natural edge margin. Token visibility wins over border limits.
+export function respectMapBorders(target,points,rect,center,bounds){
+ if(!target||!points?.length||!bounds||![bounds.x,bounds.y,bounds.width,bounds.height].every(Number.isFinite)||bounds.width<=0||bounds.height<=0)return target;
+ const {scale}=target;
+ if(!Number.isFinite(scale)||scale<=0||rect.width<=0||rect.height<=0)return target;
+ const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+ const axis=(pivot,screenCenter,rectStart,rectSize,mapStart,mapSize,coord,size)=>{
+  const offset=(screenCenter-rectStart-rectSize/2)/scale,half=rectSize/(2*scale);
+  const allowance=rectSize*.05/scale;
+  const min=mapStart+half-allowance,max=mapStart+mapSize-half+allowance;
+  // If the map is too small to fill this axis at the chosen zoom, center it.
+  const desired=min<=max?clamp(pivot-offset,min,max):mapStart+mapSize/2;
+  const low=Math.max(...points.map(p=>p[coord]+p[size]/2))-half;
+  const high=Math.min(...points.map(p=>p[coord]-p[size]/2))+half;
+  // An actor may legitimately stand beyond the map; never crop it to enforce the edge.
+  return low<=high?clamp(desired,low,high)+offset:pivot;
+ };
+ const x=axis(target.x,center.x,rect.x,rect.width,bounds.x,bounds.width,"x","width");
+ const y=axis(target.y,center.y,rect.y,rect.height,bounds.y,bounds.height,"y","height");
+ return Math.abs(x-target.x)<1e-8&&Math.abs(y-target.y)<1e-8?target:{x,y,scale};
+}
+
 /** Resolve combat only on the viewed scene; scene-less encounters use token membership. */
 export function sceneCombatTargets(encounter,sceneId,lookup,eligible){
  if(!encounter?.started||!encounter?.isActive||!sceneId)return [];

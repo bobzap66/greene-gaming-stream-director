@@ -255,3 +255,7 @@ Only the GM polls; the selected Broadcast observer responds with a categorical r
 ## v0.7.3-beta.5 — Observer chat follow
 
 In Stream Director > Broadcast, **Keep observer chat at the bottom** defaults on and applies in both observer modes whenever chat is visible, independently of camera, layout and presentation settings. New or updated messages request an immediate scroll; an observer-only half-second watchdog corrects missed scrolls and delayed chat card resizing. Native chat visibility remains unchanged. Disable the setting or enter maintenance mode to browse chat history. Live Foundry/OBS validation is required. This build does not include automatic Party Aftermath dismissal; disable Monk’s client-specific open-after-combat preference on the OBS browser instead.
+
+## v0.7.3-beta.6 — Auto camera map edges
+
+Broadcast Auto (exploration and combat) prefers to keep the camera safe region on the playable map, permitting a small 5% edge allowance and preserving the chosen zoom. Characters can appear off-center near edges; if the map is too small or tokens are outside it, some empty space may remain. Keeping visible targets inside the safe region takes precedence. Manual camera modes and physical Tabletop mode are unchanged. Live OBS validation is pending.
